@@ -1,0 +1,598 @@
+<section class="appointments-page">
+    <header class="page-header">
+        <div>
+            <span class="eyebrow">GESTION DU SALON</span>
+            <h1>Rendez-vous</h1>
+            <p>Consultez et gérez les rendez-vous de votre salon.</p>
+        </div>
+
+        <button type="button" class="btn btn-primary" (click)="openCreateModal()"
+            [disabled]="isLoadingEmployees || activeEmployees.length === 0">
+            <span class="plus-icon" aria-hidden="true">+</span>
+            Nouveau rendez-vous
+        </button>
+    </header>
+
+    @if (successMessage) {
+    <div class="alert alert-success" role="status">
+        <span>{{ successMessage }}</span>
+        <button type="button" class="alert-close" aria-label="Fermer la notification"
+            (click)="dismissSuccessMessage()">×</button>
+    </div>
+    }
+
+    @if (employeesErrorMessage || servicesErrorMessage) {
+    <div class="alert alert-error" role="alert">
+        {{ employeesErrorMessage || servicesErrorMessage }}
+    </div>
+    }
+
+    <section class="summary-grid" aria-label="Résumé des rendez-vous affichés">
+        <article class="summary-card">
+            <span class="summary-icon today-icon" aria-hidden="true">◷</span>
+            <div class="summary-copy">
+                <span class="summary-label">Rendez-vous aujourd’hui</span>
+                <strong>{{ isLoading ? '—' : appointmentsTodayCount }}</strong>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <span class="summary-icon upcoming-icon" aria-hidden="true">↗</span>
+            <div class="summary-copy">
+                <span class="summary-label">Rendez-vous à venir</span>
+                <strong>{{ isLoading ? '—' : upcomingAppointmentsCount }}</strong>
+            </div>
+        </article>
+
+        <article class="summary-card">
+            <span class="summary-icon completed-icon" aria-hidden="true">✓</span>
+            <div class="summary-copy">
+                <span class="summary-label">Rendez-vous terminés</span>
+                <strong>{{ isLoading ? '—' : completedAppointmentsCount }}</strong>
+            </div>
+        </article>
+    </section>
+
+    <section class="filters-panel" aria-labelledby="filters-title">
+        <div class="section-heading">
+            <div>
+                <h2 id="filters-title">Filtrer les rendez-vous</h2>
+                <p>Affinez la liste par période, employé ou statut.</p>
+            </div>
+        </div>
+
+        <form class="filters-form" [formGroup]="filtersForm" (ngSubmit)="applyFilters()">
+            <div class="filter-field">
+                <label for="filterStartDate">Date de début</label>
+                <input id="filterStartDate" type="date" formControlName="startDate">
+            </div>
+
+            <div class="filter-field">
+                <label for="filterEndDate">Date de fin</label>
+                <input id="filterEndDate" type="date" formControlName="endDate">
+            </div>
+
+            <div class="filter-field">
+                <label for="filterEmployee">Employé</label>
+                <div class="select-wrap">
+                    <select id="filterEmployee" formControlName="employeeId">
+                        <option value="">Tous les employés</option>
+                        @for (employee of activeEmployees; track employee.id) {
+                        <option [value]="employee.id">{{ getEmployeeName(employee) }}</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="filter-field">
+                <label for="filterStatus">Statut</label>
+                <div class="select-wrap">
+                    <select id="filterStatus" formControlName="status">
+                        <option value="all">Tous les statuts</option>
+                        <option [value]="appointmentStatus.Confirmed">Confirmé</option>
+                        <option [value]="appointmentStatus.Completed">Terminé</option>
+                        <option [value]="appointmentStatus.Cancelled">Annulé</option>
+                        <option [value]="appointmentStatus.NoShow">Absent</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">Appliquer</button>
+                <button type="button" class="btn btn-secondary" (click)="resetFilters()">Réinitialiser</button>
+            </div>
+        </form>
+
+        <div class="quick-filters" role="group" aria-label="Raccourcis de période">
+            <button type="button" [class.active]="quickFilter === 'today'"
+                [attr.aria-pressed]="quickFilter === 'today'" (click)="applyQuickFilter('today')">
+                Aujourd’hui
+            </button>
+            <button type="button" [class.active]="quickFilter === 'tomorrow'"
+                [attr.aria-pressed]="quickFilter === 'tomorrow'" (click)="applyQuickFilter('tomorrow')">
+                Demain
+            </button>
+            <button type="button" [class.active]="quickFilter === 'week'"
+                [attr.aria-pressed]="quickFilter === 'week'" (click)="applyQuickFilter('week')">
+                Cette semaine
+            </button>
+            <button type="button" [class.active]="quickFilter === 'all'"
+                [attr.aria-pressed]="quickFilter === 'all'" (click)="applyQuickFilter('all')">
+                Tous les rendez-vous
+            </button>
+        </div>
+    </section>
+
+    <section class="appointments-section" aria-labelledby="appointments-list-title">
+        <header class="list-heading">
+            <div>
+                <span class="eyebrow">PLANNING</span>
+                <h2 id="appointments-list-title">Liste des rendez-vous</h2>
+            </div>
+            <span class="result-count">{{ appointments.length }} résultat{{ appointments.length === 1 ? '' : 's' }}</span>
+        </header>
+
+        @if (isLoading) {
+        <div class="state-card loading-state">
+            <span class="spinner" aria-hidden="true"></span>
+            <p>Chargement des rendez-vous...</p>
+        </div>
+        } @else if (errorMessage) {
+        <div class="state-card error-state">
+            <span class="state-icon error-icon" aria-hidden="true">!</span>
+            <h3>La liste n’a pas pu être chargée</h3>
+            <p>{{ errorMessage }}</p>
+            <button type="button" class="btn btn-secondary" (click)="loadAppointments()">Réessayer</button>
+        </div>
+        } @else if (appointments.length === 0) {
+        <div class="state-card empty-state">
+            <span class="state-icon empty-icon" aria-hidden="true">▣</span>
+            <h3>Aucun rendez-vous trouvé</h3>
+            <p>Essayez de modifier les filtres ou créez un nouveau rendez-vous.</p>
+            <button type="button" class="btn btn-primary" (click)="openCreateModal()"
+                [disabled]="isLoadingEmployees || activeEmployees.length === 0">
+                Nouveau rendez-vous
+            </button>
+        </div>
+        } @else {
+        <div class="appointments-list">
+            @for (appointment of appointments; track appointment.id) {
+            <article class="appointment-card" (click)="openDetails(appointment)">
+                <div class="appointment-card-main">
+                    <div class="appointment-person">
+                        <span class="customer-avatar" aria-hidden="true">
+                            {{ appointment.customerName.charAt(0).toUpperCase() }}
+                        </span>
+                        <div class="customer-info">
+                            <div class="customer-heading">
+                                <h3>{{ appointment.customerName }}</h3>
+                                <span class="status-badge"
+                                    [class.status-confirmed]="appointment.status === appointmentStatus.Confirmed"
+                                    [class.status-completed]="appointment.status === appointmentStatus.Completed"
+                                    [class.status-cancelled]="appointment.status === appointmentStatus.Cancelled"
+                                    [class.status-no-show]="appointment.status === appointmentStatus.NoShow">
+                                    {{ getStatusLabel(appointment.status) }}
+                                </span>
+                            </div>
+                            <a class="customer-phone" [href]="'tel:' + appointment.customerPhoneNumber"
+                                (click)="$event.stopPropagation()">
+                                <span aria-hidden="true">☎</span>
+                                {{ appointment.customerPhoneNumber }}
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="appointment-schedule">
+                        <span class="schedule-date">{{ appointment.startAt | date:'dd/MM/yyyy' }}</span>
+                        <span class="schedule-time">
+                            {{ appointment.startAt | date:'HH:mm' }}
+                            <span aria-hidden="true">–</span>
+                            {{ appointment.endAt | date:'HH:mm' }}
+                        </span>
+                    </div>
+
+                    <div class="appointment-employee">
+                        <span class="detail-label">Employé</span>
+                        <strong>{{ appointment.employeeName }}</strong>
+                    </div>
+
+                    <div class="appointment-services">
+                        <span class="detail-label">Prestations</span>
+                        <span class="service-summary">
+                            @for (item of appointment.items; track item.serviceId; let last = $last) {
+                            {{ item.serviceName }}{{ last ? '' : ', ' }}
+                            }
+                        </span>
+                    </div>
+
+                    <div class="appointment-total">
+                        <strong>{{ appointment.totalPrice | number:'1.0-2' }} DA</strong>
+                        <span>{{ appointment.totalDurationMinutes }} min</span>
+                    </div>
+                </div>
+
+                <div class="appointment-card-footer">
+                    <span class="mobile-schedule">
+                        {{ appointment.startAt | date:'dd/MM/yyyy' }}
+                        · {{ appointment.startAt | date:'HH:mm' }}–{{ appointment.endAt | date:'HH:mm' }}
+                    </span>
+                    <button type="button" class="details-button"
+                        (click)="openDetails(appointment); $event.stopPropagation()">
+                        Voir les détails
+                        <span aria-hidden="true">→</span>
+                    </button>
+                </div>
+            </article>
+            }
+        </div>
+        }
+    </section>
+</section>
+
+@if (isDetailsModalOpen && selectedAppointment) {
+<div class="modal-backdrop" (click)="closeDetails()">
+    <section class="modal details-modal" role="dialog" aria-modal="true"
+        aria-labelledby="appointment-details-title" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+            <div>
+                <span class="eyebrow">RENDEZ-VOUS</span>
+                <h2 id="appointment-details-title">Détails du rendez-vous</h2>
+            </div>
+            <button type="button" class="close-button" aria-label="Fermer"
+                [disabled]="isUpdatingStatus" (click)="closeDetails()">×</button>
+        </header>
+
+        @if (isLoadingDetails) {
+        <div class="modal-loading">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Chargement des détails...</span>
+        </div>
+        } @else if (detailsErrorMessage) {
+        <div class="alert alert-error" role="alert">{{ detailsErrorMessage }}</div>
+        } @else {
+        <div class="details-content">
+            <div class="details-status-row">
+                <span class="status-badge"
+                    [class.status-confirmed]="selectedAppointment.status === appointmentStatus.Confirmed"
+                    [class.status-completed]="selectedAppointment.status === appointmentStatus.Completed"
+                    [class.status-cancelled]="selectedAppointment.status === appointmentStatus.Cancelled"
+                    [class.status-no-show]="selectedAppointment.status === appointmentStatus.NoShow">
+                    {{ getStatusLabel(selectedAppointment.status) }}
+                </span>
+            </div>
+
+            <div class="details-grid">
+                <section class="detail-block">
+                    <span class="detail-label">Client</span>
+                    <strong>{{ selectedAppointment.customerName }}</strong>
+                    <a class="details-link" [href]="'tel:' + selectedAppointment.customerPhoneNumber">
+                        {{ selectedAppointment.customerPhoneNumber }}
+                    </a>
+                </section>
+
+                <section class="detail-block">
+                    <span class="detail-label">Employé</span>
+                    <strong>{{ selectedAppointment.employeeName }}</strong>
+                </section>
+
+                <section class="detail-block">
+                    <span class="detail-label">Date et horaire</span>
+                    <strong>{{ selectedAppointment.startAt | date:'dd/MM/yyyy' }}</strong>
+                    <span>
+                        {{ selectedAppointment.startAt | date:'HH:mm' }}
+                        – {{ selectedAppointment.endAt | date:'HH:mm' }}
+                    </span>
+                </section>
+
+                <section class="detail-block">
+                    <span class="detail-label">Durée totale</span>
+                    <strong>{{ selectedAppointment.totalDurationMinutes }} minutes</strong>
+                </section>
+            </div>
+
+            <section class="detail-block services-detail">
+                <span class="detail-label">Prestations réservées</span>
+                <div class="detail-service-list">
+                    @for (item of selectedAppointment.items; track item.serviceId) {
+                    <div class="detail-service">
+                        <div>
+                            <strong>{{ item.serviceName }}</strong>
+                            <span>{{ item.serviceDurationMinutes }} min</span>
+                        </div>
+                        <strong>{{ item.servicePrice | number:'1.0-2' }} DA</strong>
+                    </div>
+                    }
+                </div>
+                <div class="detail-grand-total">
+                    <span>Total</span>
+                    <strong>{{ selectedAppointment.totalPrice | number:'1.0-2' }} DA</strong>
+                </div>
+            </section>
+
+            @if (selectedAppointment.internalNote) {
+            <section class="detail-block note-block">
+                <span class="detail-label">Note interne</span>
+                <p>{{ selectedAppointment.internalNote }}</p>
+            </section>
+            }
+
+            @if (selectedAppointment.cancellationReason || selectedAppointment.cancelledAt) {
+            <section class="detail-block cancellation-details">
+                <span class="detail-label">Informations d’annulation</span>
+                @if (selectedAppointment.cancellationReason) {
+                <p><strong>Motif :</strong> {{ selectedAppointment.cancellationReason }}</p>
+                }
+                @if (selectedAppointment.cancelledAt) {
+                <p><strong>Annulé le :</strong> {{ selectedAppointment.cancelledAt | date:'dd/MM/yyyy à HH:mm' }}</p>
+                }
+            </section>
+            }
+        </div>
+        }
+
+        @if (statusErrorMessage) {
+        <div class="alert alert-error" role="alert">{{ statusErrorMessage }}</div>
+        }
+
+        @if (canChangeStatus(selectedAppointment)) {
+        <footer class="appointment-actions">
+            <button type="button" class="btn btn-secondary" [disabled]="isUpdatingStatus"
+                (click)="markAppointmentCompleted(selectedAppointment)">
+                {{ isUpdatingStatus ? 'Mise à jour...' : 'Terminer' }}
+            </button>
+            <button type="button" class="btn btn-secondary" [disabled]="isUpdatingStatus"
+                (click)="markAppointmentNoShow(selectedAppointment)">
+                Marquer comme absent
+            </button>
+            <button type="button" class="btn btn-danger" [disabled]="isUpdatingStatus"
+                (click)="requestCancellation(selectedAppointment)">
+                Annuler le rendez-vous
+            </button>
+        </footer>
+        }
+    </section>
+</div>
+}
+
+@if (isCreateModalOpen) {
+<div class="modal-backdrop" (click)="closeCreateModal()">
+    <section class="modal create-modal" role="dialog" aria-modal="true"
+        aria-labelledby="create-appointment-title" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+            <div>
+                <span class="eyebrow">NOUVELLE RÉSERVATION</span>
+                <h2 id="create-appointment-title">Nouveau rendez-vous</h2>
+            </div>
+            <button type="button" class="close-button" aria-label="Fermer"
+                [disabled]="isSubmitting" (click)="closeCreateModal()">×</button>
+        </header>
+
+        @if (createErrorMessage) {
+        <div class="alert alert-error" role="alert">{{ createErrorMessage }}</div>
+        }
+
+        <form class="create-form" [formGroup]="createForm" (ngSubmit)="createAppointment()" novalidate>
+            <div class="form-field">
+                <label for="bookingEmployee">Employé *</label>
+                <div class="select-wrap">
+                    <select id="bookingEmployee" formControlName="employeeId"
+                        [disabled]="isLoadingEmployees || isSubmitting"
+                        (change)="selectBookingEmployee(createForm.controls.employeeId.value)">
+                        <option value="">
+                            {{ isLoadingEmployees ? 'Chargement des employés...' : 'Sélectionner un employé' }}
+                        </option>
+                        @for (employee of activeEmployees; track employee.id) {
+                        <option [value]="employee.id">{{ getEmployeeName(employee) }}</option>
+                        }
+                    </select>
+                </div>
+                @if (createForm.controls.employeeId.touched &&
+                createForm.controls.employeeId.hasError('required')) {
+                <small class="field-error">Veuillez sélectionner un employé.</small>
+                }
+            </div>
+
+            <fieldset class="form-field service-picker" [disabled]="isSubmitting">
+                <legend>Prestations *</legend>
+                @if (isLoadingServices || isLoadingCompatibleServices) {
+                <div class="inline-loading"><span class="spinner"></span> Chargement des prestations...</div>
+                } @else if (!createForm.controls.employeeId.value) {
+                <p class="field-hint">Sélectionnez un employé pour afficher ses prestations.</p>
+                } @else if (compatibleServices.length === 0) {
+                <p class="field-hint">Aucune prestation active n’est associée à cet employé.</p>
+                } @else {
+                <div class="service-options">
+                    @for (service of compatibleServices; track service.id) {
+                    <button type="button" class="service-option"
+                        [class.selected]="isBookingServiceSelected(service.id)"
+                        [attr.aria-pressed]="isBookingServiceSelected(service.id)"
+                        (click)="toggleBookingService(service.id)">
+                        <span class="service-option-check" aria-hidden="true">
+                            {{ isBookingServiceSelected(service.id) ? '✓' : '' }}
+                        </span>
+                        <span class="service-option-copy">
+                            <strong>{{ service.name }}</strong>
+                            <small>{{ service.durationMinutes }} min</small>
+                        </span>
+                        <strong class="service-option-price">{{ service.price | number:'1.0-2' }} DA</strong>
+                    </button>
+                    }
+                </div>
+                }
+                @if (createForm.controls.serviceIds.touched &&
+                createForm.controls.serviceIds.hasError('required')) {
+                <small class="field-error">Sélectionnez au moins une prestation.</small>
+                }
+                @if (selectedServices.length > 0) {
+                <div class="selection-summary">
+                    <span>{{ selectedServicesTotalDuration }} min au total</span>
+                    <strong>{{ selectedServicesTotalPrice | number:'1.0-2' }} DA</strong>
+                </div>
+                }
+            </fieldset>
+
+            <div class="form-field">
+                <label for="bookingDate">Date *</label>
+                <input id="bookingDate" type="date" formControlName="date"
+                    [disabled]="isSubmitting" (change)="onBookingDateChange()">
+                @if (createForm.controls.date.touched && createForm.controls.date.hasError('required')) {
+                <small class="field-error">Veuillez choisir une date.</small>
+                }
+            </div>
+
+            @if (createForm.controls.employeeId.value &&
+            createForm.controls.serviceIds.value.length > 0 &&
+            createForm.controls.date.value) {
+            <div class="form-field slots-field">
+                <label>Créneau disponible *</label>
+                @if (isLoadingSlots) {
+                <div class="inline-loading"><span class="spinner"></span> Recherche des créneaux...</div>
+                } @else if (slotsErrorMessage) {
+                <div class="alert alert-error" role="alert">{{ slotsErrorMessage }}</div>
+                } @else if (availableSlots.length === 0) {
+                <p class="field-hint">Aucun créneau disponible pour cette sélection.</p>
+                } @else {
+                <div class="slot-options">
+                    @for (slot of availableSlots; track slot.startAt) {
+                    <button type="button" class="slot-option"
+                        [class.selected]="createForm.controls.slotStartAt.value === slot.startAt"
+                        [attr.aria-pressed]="createForm.controls.slotStartAt.value === slot.startAt"
+                        [disabled]="isSubmitting" (click)="selectAvailableSlot(slot)">
+                        {{ slot.startAt | date:'HH:mm' }} – {{ slot.endAt | date:'HH:mm' }}
+                    </button>
+                    }
+                </div>
+                }
+                @if (createForm.controls.slotStartAt.touched &&
+                createForm.controls.slotStartAt.hasError('required')) {
+                <small class="field-error">Veuillez sélectionner un créneau.</small>
+                }
+            </div>
+            }
+
+            <div class="form-row">
+                <div class="form-field">
+                    <label for="bookingFirstName">Prénom du client *</label>
+                    <input id="bookingFirstName" type="text" formControlName="firstName" maxlength="100"
+                        autocomplete="given-name" placeholder="Ex. Amine">
+                    @if (createForm.controls.firstName.touched &&
+                    createForm.controls.firstName.hasError('required')) {
+                    <small class="field-error">Le prénom est obligatoire.</small>
+                    }
+                    @if (createForm.controls.firstName.touched &&
+                    createForm.controls.firstName.hasError('maxlength')) {
+                    <small class="field-error">100 caractères maximum.</small>
+                    }
+                </div>
+
+                <div class="form-field">
+                    <label for="bookingLastName">Nom du client *</label>
+                    <input id="bookingLastName" type="text" formControlName="lastName" maxlength="100"
+                        autocomplete="family-name" placeholder="Ex. Benali">
+                    @if (createForm.controls.lastName.touched &&
+                    createForm.controls.lastName.hasError('required')) {
+                    <small class="field-error">Le nom est obligatoire.</small>
+                    }
+                    @if (createForm.controls.lastName.touched &&
+                    createForm.controls.lastName.hasError('maxlength')) {
+                    <small class="field-error">100 caractères maximum.</small>
+                    }
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-field">
+                    <label for="bookingPhone">Téléphone *</label>
+                    <input id="bookingPhone" type="tel" formControlName="phoneNumber" maxlength="30"
+                        autocomplete="tel" placeholder="Ex. 0550 00 00 00">
+                    @if (createForm.controls.phoneNumber.touched &&
+                    createForm.controls.phoneNumber.hasError('required')) {
+                    <small class="field-error">Le téléphone est obligatoire.</small>
+                    }
+                    @if (createForm.controls.phoneNumber.touched &&
+                    createForm.controls.phoneNumber.hasError('maxlength')) {
+                    <small class="field-error">30 caractères maximum.</small>
+                    }
+                </div>
+
+                <div class="form-field">
+                    <label for="bookingEmail">Adresse e-mail <span class="optional">(facultatif)</span></label>
+                    <input id="bookingEmail" type="email" formControlName="email" maxlength="150"
+                        autocomplete="email" placeholder="client@email.com">
+                    @if (createForm.controls.email.touched &&
+                    createForm.controls.email.hasError('email')) {
+                    <small class="field-error">Veuillez saisir une adresse e-mail valide.</small>
+                    }
+                    @if (createForm.controls.email.touched &&
+                    createForm.controls.email.hasError('maxlength')) {
+                    <small class="field-error">150 caractères maximum.</small>
+                    }
+                </div>
+            </div>
+
+            <div class="form-field">
+                <label for="bookingNote">Note interne <span class="optional">(facultatif)</span></label>
+                <textarea id="bookingNote" formControlName="note" maxlength="1000" rows="3"
+                    placeholder="Ajouter une note pour l’équipe..."></textarea>
+                @if (createForm.controls.note.touched && createForm.controls.note.hasError('maxlength')) {
+                <small class="field-error">1000 caractères maximum.</small>
+                }
+            </div>
+
+            <footer class="modal-actions">
+                <button type="button" class="btn btn-secondary" [disabled]="isSubmitting"
+                    (click)="closeCreateModal()">Annuler</button>
+                <button type="submit" class="btn btn-primary" [disabled]="isSubmitting">
+                    {{ isSubmitting ? 'Enregistrement...' : 'Créer le rendez-vous' }}
+                </button>
+            </footer>
+        </form>
+    </section>
+    </div>
+}
+
+@if (isCancellationModalOpen && appointmentToCancel) {
+<div class="modal-backdrop cancellation-backdrop" (click)="closeCancellation()">
+    <section class="modal cancellation-modal" role="dialog" aria-modal="true"
+        aria-labelledby="cancel-appointment-title" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+            <div>
+                <span class="eyebrow">CONFIRMATION</span>
+                <h2 id="cancel-appointment-title">Annuler le rendez-vous ?</h2>
+            </div>
+            <button type="button" class="close-button" aria-label="Fermer"
+                [disabled]="isUpdatingStatus" (click)="closeCancellation()">×</button>
+        </header>
+
+        <p class="confirmation-copy">
+            Le rendez-vous de <strong>{{ appointmentToCancel.customerName }}</strong> sera marqué comme annulé.
+        </p>
+
+        @if (cancellationErrorMessage) {
+        <div class="alert alert-error" role="alert">{{ cancellationErrorMessage }}</div>
+        }
+
+        <form [formGroup]="cancellationForm" (ngSubmit)="confirmCancellation()">
+            <div class="form-field">
+                <label for="cancellationReason">Motif <span class="optional">(facultatif)</span></label>
+                <textarea id="cancellationReason" formControlName="cancellationReason" maxlength="300" rows="3"
+                    placeholder="Indiquez éventuellement la raison de l’annulation..."></textarea>
+                @if (cancellationForm.controls.cancellationReason.touched &&
+                cancellationForm.controls.cancellationReason.hasError('maxlength')) {
+                <small class="field-error">300 caractères maximum.</small>
+                }
+                <div class="character-count">
+                    {{ cancellationForm.controls.cancellationReason.value.length }}/300
+                </div>
+            </div>
+            <footer class="modal-actions">
+                <button type="button" class="btn btn-secondary" [disabled]="isUpdatingStatus"
+                    (click)="closeCancellation()">Garder le rendez-vous</button>
+                <button type="submit" class="btn btn-danger" [disabled]="isUpdatingStatus">
+                    {{ isUpdatingStatus ? 'Annulation...' : 'Confirmer l’annulation' }}
+                </button>
+            </footer>
+        </form>
+    </section>
+</div>
+}

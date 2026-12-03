@@ -1,0 +1,136 @@
+<main class="selection-page">
+  <header class="page-topbar">
+    <a class="back-link" routerLink="/" queryParamsHandling="preserve">
+      <span aria-hidden="true">←</span>
+      Retour au salon
+    </a>
+    <div class="step-label">
+      <span class="step-number">01</span>
+      <span>Prestations</span>
+      <span class="step-divider" aria-hidden="true"></span>
+      <span class="step-muted">Barbier</span>
+    </div>
+  </header>
+
+  <section class="page-heading">
+    <span class="eyebrow">Votre réservation</span>
+    <h1>Choisissez vos prestations</h1>
+    <p>Sélectionnez une ou plusieurs prestations pour continuer.</p>
+  </section>
+
+  @if (isLoading()) {
+    <section class="catalog-loading" aria-live="polite" aria-busy="true">
+      <div class="loading-category">
+        <span class="loading-title"></span>
+        <span class="loading-card"></span>
+        <span class="loading-card"></span>
+      </div>
+      <div class="loading-category">
+        <span class="loading-title"></span>
+        <span class="loading-card"></span>
+      </div>
+      <p>Chargement des prestations…</p>
+    </section>
+  } @else if (errorMessage()) {
+    <section class="message-card error-card" role="alert">
+      <span class="eyebrow">Catalogue indisponible</span>
+      <h2>Impossible de charger les prestations</h2>
+      <p>{{ errorMessage() }}</p>
+      <button class="button button-secondary" type="button" (click)="loadCatalog()">
+        Réessayer
+      </button>
+    </section>
+  } @else if (categories().length === 0) {
+    <section class="message-card empty-card">
+      <span class="eyebrow">Catalogue du salon</span>
+      <h2>Aucune catégorie disponible</h2>
+      <p>Ce salon n’a pas encore de prestations proposées en ligne.</p>
+    </section>
+  } @else {
+    <div class="selection-layout">
+      <div class="catalog">
+        @for (category of categorySections(); track category.id) {
+          <section class="category-section" [attr.aria-labelledby]="'category-' + category.id">
+            <header class="category-heading">
+              <span class="category-mark" aria-hidden="true"></span>
+              <h2 [id]="'category-' + category.id">{{ category.name }}</h2>
+            </header>
+
+            @if (category.services.length === 0) {
+              <p class="category-empty">Aucune prestation disponible dans cette catégorie.</p>
+            } @else {
+              <div class="service-list">
+                @for (service of category.services; track service.id) {
+                  <article class="service-card" [class.selected]="selectedServiceIds().has(service.id)">
+                    <div class="service-copy">
+                      <h3>{{ service.name }}</h3>
+                      @if (service.description) {
+                        <p class="service-description">{{ service.description }}</p>
+                      }
+                      <div class="service-meta">
+                        <span>{{ service.durationMinutes }} min</span>
+                        <strong>{{ service.price | number:'1.0-2' }} DA</strong>
+                      </div>
+                    </div>
+
+                    <button
+                      class="select-button"
+                      type="button"
+                      [class.selected]="selectedServiceIds().has(service.id)"
+                      [attr.aria-pressed]="selectedServiceIds().has(service.id)"
+                      [attr.aria-label]="
+                        (selectedServiceIds().has(service.id) ? 'Retirer ' : 'Ajouter ')
+                        + service.name
+                      "
+                      (click)="toggleService(service.id)"
+                    >
+                      <span class="select-icon" aria-hidden="true">
+                        {{ selectedServiceIds().has(service.id) ? '✓' : '+' }}
+                      </span>
+                      <span>{{ selectedServiceIds().has(service.id) ? 'Choisie' : 'Ajouter' }}</span>
+                    </button>
+                  </article>
+                }
+              </div>
+            }
+          </section>
+        }
+      </div>
+
+      <aside class="selection-summary" aria-label="Récapitulatif de la sélection">
+        <div class="summary-heading">
+          <span class="eyebrow">Votre sélection</span>
+          <h2>Récapitulatif</h2>
+        </div>
+
+        <div class="summary-values" aria-live="polite">
+          <div>
+            <span>Prestations</span>
+            <strong>{{ selectedServices().length }}</strong>
+          </div>
+          <div>
+            <span>Durée totale</span>
+            <strong>{{ totalDuration() }} min</strong>
+          </div>
+          <div class="summary-total">
+            <span>Prix total</span>
+            <strong>{{ totalPrice() | number:'1.0-2' }} DA</strong>
+          </div>
+        </div>
+
+        <button
+          class="button button-primary continue-button"
+          type="button"
+          [disabled]="isLoading() || selectedServices().length === 0"
+          (click)="continueToBarberSelection()"
+        >
+          Continuer
+          <span aria-hidden="true">→</span>
+        </button>
+        @if (selectedServices().length === 0) {
+          <p class="summary-hint">Sélectionnez au moins une prestation.</p>
+        }
+      </aside>
+    </div>
+  }
+</main>

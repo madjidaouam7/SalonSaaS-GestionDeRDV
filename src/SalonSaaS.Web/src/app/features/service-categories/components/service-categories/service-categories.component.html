@@ -1,0 +1,130 @@
+<section class="categories-page">
+  <header class="page-heading">
+    <div>
+      <h2>Catégories de prestations</h2>
+      <p>Organisez les prestations proposées par votre salon.</p>
+    </div>
+    @if (!isFormOpen() && !isLoading() && !loadErrorMessage()) {
+      <button class="primary-button create-button" type="button" (click)="createCategory()">
+        Créer une catégorie
+      </button>
+    }
+  </header>
+
+  @if (isFormOpen()) {
+    <app-service-category-form
+      [category]="selectedCategory()"
+      (saved)="onCategorySaved($event)"
+      (cancelled)="closeForm()" />
+  }
+
+  @if (successMessage()) {
+    <p class="feedback success-message" role="status">
+      {{ successMessage() }}
+      <button type="button" aria-label="Fermer le message" (click)="clearSuccessMessage()">×</button>
+    </p>
+  }
+
+  @if (statusErrorMessage()) {
+    <p class="feedback error-message" role="alert">{{ statusErrorMessage() }}</p>
+  }
+
+  @if (isLoading()) {
+    <section class="state-card" aria-live="polite">
+      <span class="loading-spinner" aria-hidden="true"></span>
+      <p>Chargement des catégories...</p>
+    </section>
+  } @else if (loadErrorMessage()) {
+    <section class="state-card error-card" role="alert">
+      <h3>Les catégories n’ont pas pu être chargées</h3>
+      <p>{{ loadErrorMessage() }}</p>
+      <button class="secondary-button" type="button" (click)="loadCategories()">
+        Réessayer
+      </button>
+    </section>
+  } @else if (categories().length === 0) {
+    <section class="state-card empty-state">
+      <h3>Aucune catégorie pour le moment</h3>
+      <p>Créez une catégorie pour commencer à organiser vos prestations.</p>
+      <button class="primary-button" type="button" (click)="createCategory()">
+        Créer la première catégorie
+      </button>
+    </section>
+  } @else {
+    <div class="category-list" aria-label="Liste des catégories">
+      @for (category of categories(); track category.id) {
+        <article class="category-card">
+          <div class="category-details">
+            <h3>{{ category.name }}</h3>
+            <p>Ordre d’affichage : <strong>{{ category.displayOrder }}</strong></p>
+            <span class="status-badge" [class.inactive]="!category.isActive">
+              {{ category.isActive ? 'Active' : 'Inactive' }}
+            </span>
+          </div>
+
+          <div class="category-actions">
+            <button
+              class="secondary-button"
+              type="button"
+              [disabled]="statusUpdatingId() !== null || isDeleting()"
+              (click)="editCategory(category)">
+              Modifier
+            </button>
+            <button
+              class="secondary-button"
+              type="button"
+              [disabled]="statusUpdatingId() !== null || isDeleting()"
+              (click)="changeCategoryStatus(category)">
+              {{ statusUpdatingId() === category.id ? 'Mise à jour...' : category.isActive ? 'Désactiver' : 'Activer' }}
+            </button>
+            <button
+              class="danger-button"
+              type="button"
+              [disabled]="statusUpdatingId() !== null || isDeleting()"
+              (click)="requestDelete(category)">
+              Supprimer
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  @if (categoryToDelete(); as category) {
+    <div class="confirmation-overlay">
+      <section
+        class="confirmation-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="delete-category-title"
+        aria-describedby="delete-category-description">
+        <h2 id="delete-category-title">Supprimer cette catégorie ?</h2>
+        <p id="delete-category-description">
+          La catégorie <strong>« {{ category.name }} »</strong> sera supprimée.
+          Cette action ne peut pas être annulée.
+        </p>
+
+        @if (deleteErrorMessage()) {
+          <p class="feedback error-message" role="alert">{{ deleteErrorMessage() }}</p>
+        }
+
+        <div class="confirmation-actions">
+          <button
+            class="secondary-button"
+            type="button"
+            [disabled]="isDeleting()"
+            (click)="cancelDelete()">
+            Annuler
+          </button>
+          <button
+            class="danger-button"
+            type="button"
+            [disabled]="isDeleting()"
+            (click)="confirmDelete()">
+            {{ isDeleting() ? 'Suppression...' : 'Supprimer' }}
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+</section>

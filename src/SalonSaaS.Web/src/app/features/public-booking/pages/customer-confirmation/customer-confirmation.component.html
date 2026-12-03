@@ -1,0 +1,253 @@
+@if (confirmation(); as confirmation) {
+  <main class="confirmation-page">
+    <header class="confirmation-topbar">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span>SalonSaaS</span>
+    </header>
+
+    <section class="confirmation-card" aria-labelledby="confirmation-title">
+      <div class="success-icon" aria-hidden="true">✓</div>
+      <span class="eyebrow">Réservation en ligne</span>
+      <h1 id="confirmation-title">Votre rendez-vous est confirmé !</h1>
+      <p class="confirmation-intro">Nous avons bien enregistré votre rendez-vous chez {{ confirmation.salonName }}.</p>
+
+      <div class="confirmation-details">
+        <div class="detail-block">
+          <span class="detail-label">Prestations</span>
+          <ul class="service-list">
+            @for (serviceName of confirmation.serviceNames; track serviceName) {
+              <li>{{ serviceName }}</li>
+            }
+          </ul>
+        </div>
+        <div class="detail-block">
+          <span class="detail-label">Barbier</span>
+          <p>{{ confirmation.employeeName }}</p>
+        </div>
+        <div class="detail-block">
+          <span class="detail-label">Date et horaire</span>
+          <p>{{ formatDate(confirmation.date) }}</p>
+          <p class="time-range">
+            {{ formatTime(confirmation.startAt) }} – {{ formatTime(confirmation.endAt) }}
+          </p>
+        </div>
+        <div class="detail-block total-block">
+          <span class="detail-label">Prix total</span>
+          <strong>{{ confirmation.totalPrice | number:'1.0-2' }} DA</strong>
+        </div>
+      </div>
+
+      @if (confirmation.reference) {
+        <p class="reference">Référence du rendez-vous : <strong>{{ confirmation.reference }}</strong></p>
+      }
+    </section>
+
+    <footer class="confirmation-footer">
+      <span>{{ confirmation.salonName }}</span>
+      <span>Merci pour votre confiance</span>
+    </footer>
+  </main>
+} @else {
+  <main class="booking-page">
+    <header class="page-topbar">
+      <button class="back-link" type="button" (click)="returnToCalendar()">
+        <span aria-hidden="true">←</span>
+        Retour au calendrier
+      </button>
+      <div class="step-label">
+        <span class="step-number">04</span>
+        <span>Coordonnées</span>
+        <span class="step-divider" aria-hidden="true"></span>
+        <span class="step-muted">Confirmation</span>
+      </div>
+    </header>
+
+    <section class="page-heading">
+      <span class="eyebrow">Votre réservation</span>
+      <h1>Vos coordonnées</h1>
+      <p>Vérifiez votre rendez-vous puis renseignez les informations nécessaires à sa confirmation.</p>
+    </section>
+
+    @if (isLoadingSummary()) {
+      <section class="message-card" role="status" aria-live="polite">
+        <span class="eyebrow">Récapitulatif</span>
+        <h2>Chargement de votre rendez-vous…</h2>
+      </section>
+    } @else if (summaryError()) {
+      <section class="message-card error-card" role="alert">
+        <span class="eyebrow">Réservation incomplète</span>
+        <h2>Impossible de vérifier le rendez-vous</h2>
+        <p>{{ summaryError() }}</p>
+        <button class="button button-secondary" type="button" (click)="returnToRequiredStep()">
+          Reprendre ma réservation
+        </button>
+      </section>
+    } @else if (summary(); as summary) {
+      <div class="booking-layout">
+        <aside class="summary-card" aria-label="Récapitulatif du rendez-vous">
+          <div class="summary-heading">
+            <span class="eyebrow">Votre rendez-vous</span>
+            <h2>{{ summary.salon.name }}</h2>
+          </div>
+
+          <div class="summary-section">
+            <span class="detail-label">Prestations</span>
+            <ul class="service-list">
+              @for (service of summary.services; track service.id) {
+                <li>
+                  <span>{{ service.name }}</span>
+                  <span>{{ service.price | number:'1.0-2' }} DA</span>
+                </li>
+              }
+            </ul>
+          </div>
+
+          <div class="summary-section summary-employee">
+            <span class="detail-label">Barbier</span>
+            <p>{{ getEmployeeName(summary.employee) }}</p>
+          </div>
+
+          <div class="summary-section summary-appointment">
+            <span class="detail-label">Date et horaire</span>
+            <p>{{ formatDate(summary.date) }}</p>
+            <p class="time-range">
+              {{ formatTime(summary.startAt) }} – {{ formatTime(summary.endAt) }}
+            </p>
+          </div>
+
+          <div class="summary-totals">
+            <div>
+              <span>Durée totale</span>
+              <strong>{{ formatDuration(summary.totalDurationMinutes) }}</strong>
+            </div>
+            <div class="total-price">
+              <span>Prix total</span>
+              <strong>{{ summary.totalPrice | number:'1.0-2' }} DA</strong>
+            </div>
+          </div>
+        </aside>
+
+        <section class="form-card" aria-labelledby="customer-form-title">
+          <header class="form-heading">
+            <span class="eyebrow">Pour finaliser</span>
+            <h2 id="customer-form-title">Vos informations</h2>
+            <p>Les champs marqués d’un astérisque sont obligatoires.</p>
+          </header>
+
+          @if (submissionError()) {
+            <div class="submission-error" role="alert">
+              <p>{{ submissionError() }}</p>
+              @if (bookingConflict()) {
+                <button class="button button-secondary" type="button" (click)="returnToCalendar()">
+                  Choisir un autre créneau
+                </button>
+              }
+            </div>
+          }
+
+          <form [formGroup]="form" (ngSubmit)="confirmAppointment()" novalidate>
+            <div class="form-row">
+              <div class="field">
+                <label for="firstName">Prénom <span aria-hidden="true">*</span></label>
+                <input
+                  id="firstName"
+                  type="text"
+                  formControlName="firstName"
+                  autocomplete="given-name"
+                  maxlength="100"
+                  [attr.aria-invalid]="getFieldError('firstName') ? 'true' : null"
+                  aria-describedby="firstName-error"
+                />
+                @if (getFieldError('firstName'); as error) {
+                  <span class="field-error" id="firstName-error">{{ error }}</span>
+                }
+              </div>
+              <div class="field">
+                <label for="lastName">Nom <span aria-hidden="true">*</span></label>
+                <input
+                  id="lastName"
+                  type="text"
+                  formControlName="lastName"
+                  autocomplete="family-name"
+                  maxlength="100"
+                  [attr.aria-invalid]="getFieldError('lastName') ? 'true' : null"
+                  aria-describedby="lastName-error"
+                />
+                @if (getFieldError('lastName'); as error) {
+                  <span class="field-error" id="lastName-error">{{ error }}</span>
+                }
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="phoneNumber">Numéro de téléphone <span aria-hidden="true">*</span></label>
+              <input
+                id="phoneNumber"
+                type="tel"
+                formControlName="phoneNumber"
+                autocomplete="tel"
+                maxlength="20"
+                [attr.aria-invalid]="getFieldError('phoneNumber') ? 'true' : null"
+                aria-describedby="phoneNumber-error"
+              />
+              @if (getFieldError('phoneNumber'); as error) {
+                <span class="field-error" id="phoneNumber-error">{{ error }}</span>
+              }
+            </div>
+
+            <div class="field">
+              <label for="email">Adresse e-mail <span class="optional">(facultative)</span></label>
+              <input
+                id="email"
+                type="email"
+                formControlName="email"
+                autocomplete="email"
+                maxlength="254"
+                [attr.aria-invalid]="getFieldError('email') ? 'true' : null"
+                aria-describedby="email-hint email-error"
+              />
+              <span class="field-hint" id="email-hint">
+                Elle peut être utile pour recevoir les notifications et rappels du rendez-vous.
+              </span>
+              @if (getFieldError('email'); as error) {
+                <span class="field-error" id="email-error">{{ error }}</span>
+              }
+            </div>
+
+            <div class="field">
+              <label for="note">Note ou demande particulière <span class="optional">(facultative)</span></label>
+              <textarea
+                id="note"
+                formControlName="note"
+                rows="4"
+                maxlength="1000"
+                [attr.aria-invalid]="getFieldError('note') ? 'true' : null"
+                aria-describedby="note-error"
+              ></textarea>
+              @if (getFieldError('note'); as error) {
+                <span class="field-error" id="note-error">{{ error }}</span>
+              }
+            </div>
+
+            <div class="form-actions">
+              <button class="button button-secondary" type="button" (click)="returnToCalendar()">
+                Retour
+              </button>
+              <button
+                class="button button-primary"
+                type="submit"
+                [disabled]="form.invalid || isSubmitting() || bookingConflict()"
+              >
+                @if (isSubmitting()) {
+                  Confirmation…
+                } @else {
+                  Confirmer mon rendez-vous
+                }
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+    }
+  </main>
+}

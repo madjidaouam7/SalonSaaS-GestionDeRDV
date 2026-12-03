@@ -1,0 +1,142 @@
+
+<div class="register-page">
+  <div class="register-card">
+
+    <div class="brand">
+      <h1>SalonSaaS</h1>
+      <p>Gérez votre salon en toute simplicité</p>
+    </div>
+
+    <div class="form-header">
+      <h2>Créer votre compte</h2>
+      <p>Inscrivez-vous pour commencer à gérer votre salon.</p>
+    </div>
+
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="firstName">Prénom</label>
+          <input
+            id="firstName"
+            type="text"
+            formControlName="firstName"
+            placeholder="Votre prénom"
+            autocomplete="given-name"
+          />
+
+          @if (registerForm.controls.firstName.touched &&
+               registerForm.controls.firstName.hasError('required')) {
+            <small>Veuillez saisir votre prénom.</small>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="lastName">Nom</label>
+          <input
+            id="lastName"
+            type="text"
+            formControlName="lastName"
+            placeholder="Votre nom"
+            autocomplete="family-name"
+          />
+
+          @if (registerForm.controls.lastName.touched &&
+               registerForm.controls.lastName.hasError('required')) {
+            <small>Veuillez saisir votre nom.</small>
+          }
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Adresse e-mail</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          placeholder="exemple@email.com"
+          autocomplete="email"
+        />
+
+        @if (registerForm.controls.email.touched &&
+             registerForm.controls.email.hasError('required')) {
+          <small>Veuillez saisir votre adresse e-mail.</small>
+        }
+
+        @if (registerForm.controls.email.touched &&
+             registerForm.controls.email.hasError('email')) {
+          <small>Veuillez saisir une adresse e-mail valide.</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="salonName">Nom de votre salon</label>
+        <input
+          id="salonName"
+          type="text"
+          formControlName="salonName"
+          placeholder="Exemple : Salon Élégance"
+          autocomplete="organization"
+        />
+
+        @if (registerForm.controls.salonName.touched &&
+             registerForm.controls.salonName.hasError('required')) {
+          <small>Veuillez saisir le nom de votre salon.</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="password">Mot de passe</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          placeholder="Choisissez un mot de passe"
+          autocomplete="new-password"
+        />
+
+        @if (registerForm.controls.password.touched &&
+             registerForm.controls.password.hasError('required')) {
+          <small>Veuillez saisir un mot de passe.</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="passwordConfirmation">Confirmer le mot de passe</label>
+        <input
+          id="passwordConfirmation"
+          type="password"
+          formControlName="passwordConfirmation"
+          placeholder="Saisissez à nouveau le mot de passe"
+          autocomplete="new-password"
+        />
+
+        @if (registerForm.controls.passwordConfirmation.touched &&
+             registerForm.controls.passwordConfirmation.hasError('required')) {
+          <small>Veuillez confirmer votre mot de passe.</small>
+        }
+
+        @if (passwordsDoNotMatch()) {
+          <small>Les deux mots de passe ne correspondent pas.</small>
+        }
+      </div>
+
+      @if (errorMessage()) {
+        <div class="error-message">
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <button type="submit" [disabled]="isSubmitting()">
+        {{ isSubmitting() ? 'Création du compte...' : 'Créer mon compte' }}
+      </button>
+
+    </form>
+
+    <div class="login-link">
+      <span>Vous avez déjà un compte ?</span>
+      <a routerLink="/login">Se connecter</a>
+    </div>
+
+  </div>
+</div>

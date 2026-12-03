@@ -1,0 +1,96 @@
+@if (isLoading()) {
+  <section class="state-card" aria-live="polite">
+    <span class="loading-spinner" aria-hidden="true"></span>
+    <p>Chargement de la configuration de votre salon...</p>
+  </section>
+} @else if (loadErrorMessage()) {
+  <section class="state-card error-card" role="alert">
+    <h2>La configuration n’a pas pu être chargée</h2>
+    <p>{{ loadErrorMessage() }}</p>
+    <button class="retry-button" type="button" (click)="loadSalon()">
+      Réessayer
+    </button>
+  </section>
+} @else if (activeStep(); as active) {
+  <section class="setup-workspace" aria-label="Progression de configuration">
+    <aside class="step-sidebar">
+      <div class="progress-summary">
+        <div class="progress-heading">
+          <span>Votre progression</span>
+          <strong>{{ progressPercentage() }} %</strong>
+        </div>
+
+        <div
+          class="progress-track"
+          role="progressbar"
+          [attr.aria-valuenow]="progressPercentage()"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-label="Progression de la configuration">
+          <span [style.width.%]="progressPercentage()"></span>
+        </div>
+
+        <p>Étape {{ activeStepNumber() }} sur {{ steps.length }}</p>
+      </div>
+
+      <nav class="step-navigation" aria-label="Étapes de configuration">
+        @for (step of steps; track step.value; let index = $index) {
+          <button
+            class="step-button"
+            [class.active]="currentStep() === step.value"
+            [attr.aria-current]="currentStep() === step.value ? 'step' : null"
+            [disabled]="isSavingStep() || isDeferring()"
+            type="button"
+            (click)="selectStep(step.value)">
+            <span class="step-number">{{ index + 1 }}</span>
+            <span class="step-label">{{ step.title }}</span>
+          </button>
+        }
+      </nav>
+    </aside>
+
+    <section class="step-content" aria-live="polite">
+      <div class="assistant-toolbar">
+        <span>Étape {{ activeStepNumber() }} sur {{ steps.length }}</span>
+        <button
+          class="defer-button"
+          type="button"
+          [disabled]="isSavingStep() || isDeferring()"
+          (click)="deferSetup()">
+          {{ isDeferring() ? 'Enregistrement...' : 'Quitter pour plus tard' }}
+        </button>
+      </div>
+
+      @if (errorMessage()) {
+        <p class="action-error" role="alert">{{ errorMessage() }}</p>
+      }
+
+      <div class="step-heading">
+        <p class="step-kicker">ÉTAPE {{ activeStepNumber() }} <span>/ {{ steps.length }}</span></p>
+        <h2>{{ active.title }}</h2>
+        <p class="step-description">{{ active.description }}</p>
+      </div>
+
+      @if (active.value === salonInformationStep) {
+        <app-salon-information />
+      } @else if (active.value === categoriesAndServicesStep) {
+        <app-service-categories />
+      } @else {
+        <div class="step-placeholder">
+          <h3>Le contenu de cette étape sera disponible ici.</h3>
+          <p>
+            Vous pourrez parcourir les étapes et reprendre votre configuration à
+            tout moment.
+          </p>
+        </div>
+      }
+
+      <div class="step-footer" aria-live="polite">
+        <span>Votre progression est enregistrée automatiquement.</span>
+        @if (isSavingStep()) {
+          <strong>Enregistrement de l’étape...</strong>
+        }
+      </div>
+    </section>
+  </section>
+}

@@ -1,0 +1,202 @@
+<section class="categories-page">
+    <header class="page-header">
+        <div>
+            <h1>Catégories</h1>
+            <p>Organisez les prestations de votre salon par catégorie.</p>
+        </div>
+
+        <button type="button" class="primary-button" (click)="openCreateModal()">
+            <span class="button-icon">+</span>
+            Ajouter une catégorie
+        </button>
+    </header>
+
+    @if (successMessage) {
+    <div class="alert success-alert" role="status">
+        {{ successMessage }}
+        <button type="button" class="alert-close" aria-label="Fermer" (click)="successMessage = ''">×</button>
+    </div>
+    }
+
+    @if (errorMessage) {
+    <div class="alert error-alert" role="alert">
+        {{ errorMessage }}
+        <button type="button" class="alert-close" aria-label="Fermer" (click)="errorMessage = ''">×</button>
+    </div>
+    }
+
+    @if (isLoading) {
+    <div class="state-card loading-state">
+        <span class="spinner"></span>
+        <p>Chargement des catégories...</p>
+    </div>
+    } @else if (categories.length === 0) {
+    <div class="state-card empty-state">
+        <div class="empty-icon">▤</div>
+        <h2>Aucune catégorie pour le moment</h2>
+        <p>
+            Créez votre première catégorie pour organiser les prestations
+            proposées par votre salon.
+        </p>
+        <button type="button" class="primary-button" (click)="openCreateModal()">
+            Ajouter ma première catégorie
+        </button>
+    </div>
+    } @else {
+    <div class="categories-summary">
+        <span>{{ categories.length }} catégorie(s)</span>
+        <span>
+
+        </span>{{ activeCategoriesCount }} active(s)
+    </div>
+
+    <div class="categories-list">
+        @for (category of categories; track category.id) {
+        <article class="category-card">
+            <div class="category-information">
+                <div class="category-heading">
+                    <h2>{{ category.name }}</h2>
+                    <span class="status-badge" [class.active]="category.isActive" [class.inactive]="!category.isActive">
+                        {{ category.isActive ? 'Active' : 'Inactive' }}
+                    </span>
+                </div>
+
+                <p class="category-order">
+                    Ordre d'affichage : {{ category.displayOrder }}
+                </p>
+            </div>
+
+            <div class="category-actions">
+                <button type="button" class="action-button edit-button" (click)="openEditModal(category)">
+                    Modifier
+                </button>
+
+                <button type="button" class="action-button status-button" [disabled]="changingStatusId !== null"
+                    (click)="toggleStatus(category)">
+                    @if (changingStatusId === category.id) {
+                    Traitement...
+                    } @else {
+                    {{ category.isActive ? 'Désactiver' : 'Activer' }}
+                    }
+                </button>
+
+                <button type="button" class="action-button delete-button" (click)="openDeleteModal(category)">
+                    Supprimer
+                </button>
+            </div>
+        </article>
+        }
+    </div>
+    }
+</section>
+
+@if (isFormModalOpen) {
+<div class="modal-backdrop" (click)="closeFormModal()">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="category-form-title"
+        (click)="$event.stopPropagation()">
+
+        <header class="modal-header">
+            <div>
+                <h2 id="category-form-title">
+                    {{ editingCategory ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}
+                </h2>
+                <p>
+                    {{ editingCategory
+                    ? 'Modifiez les informations de cette catégorie.'
+                    : 'Ajoutez une catégorie à votre salon.' }}
+                </p>
+            </div>
+
+            <button type="button" class="modal-close" aria-label="Fermer" [disabled]="isSaving"
+                (click)="closeFormModal()">×</button>
+        </header>
+
+        <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
+            <div class="form-field">
+                <label for="category-name">Nom de la catégorie *</label>
+                <input id="category-name" type="text" formControlName="name" maxlength="100"
+                    placeholder="Ex. Coupe, Barbe, Soins">
+
+                @if (categoryForm.controls.name.touched &&
+                categoryForm.controls.name.hasError('required')) {
+                <small class="field-error">Le nom est obligatoire.</small>
+                }
+
+                @if (categoryForm.controls.name.touched &&
+                categoryForm.controls.name.hasError('maxlength')) {
+                <small class="field-error">
+                    Le nom ne doit pas dépasser 100 caractères.
+                </small>
+                }
+            </div>
+
+            <div class="form-field">
+                <label for="category-order">Ordre d'affichage *</label>
+                <input id="category-order" type="number" formControlName="displayOrder" min="0" step="1">
+
+                @if (categoryForm.controls.displayOrder.touched &&
+                categoryForm.controls.displayOrder.invalid) {
+                <small class="field-error">
+                    L'ordre doit être un nombre entier supérieur ou égal à 0.
+                </small>
+                }
+
+                <small class="field-hint">
+                    Détermine l'ordre dans lequel les catégories seront affichées.
+                </small>
+            </div>
+
+            @if (modalError) {
+            <div class="alert error-alert" role="alert">
+                {{ modalError }}
+            </div>
+            }
+
+            <footer class="modal-actions">
+                <button type="button" class="secondary-button" [disabled]="isSaving" (click)="closeFormModal()">
+                    Annuler
+                </button>
+
+                <button type="submit" class="primary-button" [disabled]="isSaving">
+                    {{ isSaving ? 'Enregistrement...' :
+                    (editingCategory ? 'Enregistrer' : 'Créer la catégorie') }}
+                </button>
+            </footer>
+        </form>
+    </section>
+</div>
+}
+
+@if (isDeleteModalOpen && categoryToDelete) {
+<div class="modal-backdrop" (click)="closeDeleteModal()">
+    <section class="modal delete-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title"
+        (click)="$event.stopPropagation()">
+
+        <div class="delete-icon">!</div>
+
+        <h2 id="delete-title">Supprimer cette catégorie ?</h2>
+
+        <p>
+            Voulez-vous vraiment supprimer la catégorie
+            <strong>{{ categoryToDelete.name }}</strong> ?
+            Cette action est irréversible.
+        </p>
+
+        @if (modalError) {
+        <div class="alert error-alert" role="alert">
+            {{ modalError }}
+        </div>
+        }
+
+        <footer class="modal-actions">
+            <button type="button" class="secondary-button" [disabled]="isDeleting" (click)="closeDeleteModal()">
+                Annuler
+            </button>
+
+            <button type="button" class="danger-button" [disabled]="isDeleting" (click)="confirmDelete()">
+                {{ isDeleting ? 'Suppression...' : 'Supprimer' }}
+            </button>
+        </footer>
+    </section>
+</div>
+}

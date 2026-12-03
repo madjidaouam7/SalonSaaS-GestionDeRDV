@@ -1,0 +1,386 @@
+<div class="working-hours-page">
+
+    <div class="page-header">
+        <div>
+            <h1>Horaires des employés</h1>
+            <p>
+                Gérez les horaires de travail de chaque employé.
+            </p>
+        </div>
+    </div>
+
+    @if (successMessage) {
+    <div class="success-alert">
+        <div class="success-alert-content">
+            <span class="success-icon">✓</span>
+            <span>{{ successMessage }}</span>
+        </div>
+
+        <button type="button" class="success-close" (click)="dismissSuccessMessage()" aria-label="Fermer">
+            ×
+        </button>
+    </div>
+    }
+
+    @if (errorMessage) {
+    <div class="error-alert">
+        <span>{{ errorMessage }}</span>
+        <button type="button" (click)="errorMessage = ''" aria-label="Fermer">
+            ×
+        </button>
+    </div>
+    }
+
+    <div class="working-hours-layout">
+
+        <aside class="employees-card">
+            <div class="card-header">
+                <div>
+                    <h2>Employés</h2>
+                    <span>{{ employees.length }} employé(s) actif(s)</span>
+                </div>
+            </div>
+
+            @if (loading && employees.length === 0) {
+            <div class="loading-state">
+                Chargement des employés...
+            </div>
+            } @else if (employees.length === 0) {
+            <div class="empty-state">
+                <p>Aucun employé actif.</p>
+            </div>
+            } @else {
+            <div class="employees-list">
+                @for (employee of employees; track employee.id) {
+                <button type="button" class="employee-item" [class.active]="selectedEmployee?.id === employee.id"
+                    (click)="selectEmployee(employee)">
+
+                    <div class="employee-avatar">
+                        @if (employee.photoUrl) {
+                        <img [src]="employee.photoUrl" [alt]="employee.firstName">
+                        } @else {
+                        <span>
+                            {{ employee.firstName.charAt(0) }}{{ employee.lastName?.charAt(0) ?? '' }}
+                        </span>
+                        }
+                    </div>
+
+                    <div class="employee-info">
+                        <strong>
+                            {{ employee.firstName }}
+                            {{ employee.lastName }}
+                        </strong>
+
+                        <small>
+                            {{ employee.workingScheduleMode === scheduleModes.Custom
+                            ? 'Horaires personnalisés'
+                            : 'Horaires du salon' }}
+                        </small>
+                    </div>
+
+                    <span class="employee-arrow">›</span>
+                </button>
+                }
+            </div>
+            }
+        </aside>
+
+        <main class="schedule-card">
+
+            @if (!selectedEmployee) {
+            <div class="empty-schedule">
+                <div class="empty-icon">◷</div>
+                <h2>Sélectionnez un employé</h2>
+                <p>
+                    Choisissez un employé pour consulter et gérer ses horaires.
+                </p>
+            </div>
+            } @else {
+            <div class="schedule-header">
+                <div>
+                    <h2>
+                        {{ selectedEmployee.firstName }}
+                        {{ selectedEmployee.lastName }}
+                    </h2>
+
+                    <p>
+                        @if (isCustomSchedule) {
+                        Horaires personnalisés
+                        } @else {
+                        Cet employé suit les horaires du salon.
+                        }
+                    </p>
+                </div>
+
+                @if (isCustomSchedule) {
+                <div class="header-actions">
+                    <button type="button" class="btn-secondary" [disabled]="saving" (click)="resetWorkingSchedule()">
+                        <span>↺</span>
+                        Horaires du salon
+                    </button>
+
+                    <button type="button" class="btn-primary" (click)="openCreateModal()"
+                        [disabled]="availableDays.length === 0">
+                        <span>+</span>
+                        Ajouter un horaire
+                    </button>
+                </div>
+                }
+            </div>
+
+            @if (!isCustomSchedule) {
+            <div class="info-banner">
+                <span class="info-icon">i</span>
+                <div>
+                    <strong>Horaires du salon appliqués</strong>
+                    <p>
+                        Cet employé utilise automatiquement les horaires
+                        d'ouverture du salon. Pour définir des horaires
+                        différents, ajoutez un horaire personnalisé.
+                    </p>
+                </div>
+            </div>
+
+            <div class="default-actions">
+                <button type="button" class="btn-primary" (click)="openCreateModal()">
+                    Personnaliser les horaires
+                </button>
+            </div>
+            }
+
+            @if (loading) {
+            <div class="loading-state">
+                Chargement des horaires...
+            </div>
+            } @else {
+            <div class="week-schedule">
+                @for (day of days; track day.value) {
+                @let period = getPeriodForDay(day.value);
+
+                <div class="day-row">
+                    <div class="day-name">
+                        <strong>{{ day.label }}</strong>
+                    </div>
+
+                    <div class="day-hours">
+                        @if (isEmployeeDayOff(day.value)) {
+                        <span class="status-dot closed"></span>
+                        <span class="closed-label">Jour de repos</span>
+                        } @else if (period) {
+                        <span class="status-dot open"></span>
+                        <span>
+                            {{ formatTime(period.startTime) }}
+                            –
+                            {{ formatTime(period.endTime) }}
+                        </span>
+                        } @else {
+                        <span class="status-dot closed"></span>
+                        <span class="closed-label">Fermé</span>
+                        }
+                    </div>
+
+                    <div class="day-actions">
+                        <label class="day-off-toggle">
+                            <input
+                                type="checkbox"
+                                [checked]="isEmployeeDayOff(day.value)"
+                                [disabled]="savingDayOff"
+                                (change)="setDayOff(day.value, $event)">
+                            <span>Jour de repos</span>
+                        </label>
+
+                        @if (isCustomSchedule && !isEmployeeDayOff(day.value) && period) {
+                        <button type="button" class="icon-button edit-button" title="Modifier"
+                            (click)="openEditModal($any(period))">
+                            ✎
+                        </button>
+                        } @else if (isCustomSchedule && !isEmployeeDayOff(day.value)) {
+                        <span class="no-action">—</span>
+                        }
+                    </div>
+                </div>
+                }
+            </div>
+            }
+
+            @if (isCustomSchedule && employeeWorkingPeriods.length === 0 && !loading) {
+            <div class="custom-empty-note">
+                Aucun horaire personnalisé n'est défini pour cet employé.
+                Les jours sans horaire sont considérés comme fermés.
+            </div>
+            }
+            }
+        </main>
+    </div>
+</div>
+
+@if (isModalOpen) {
+<div class="modal-overlay" (click)="closeModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+
+        <div class="modal-header">
+            <div>
+                <h2>
+                    {{ isEditMode ? 'Modifier les horaires' : 'Ajouter un horaire' }}
+                </h2>
+                <p>
+                    {{ selectedEmployee?.firstName }}
+                    {{ selectedEmployee?.lastName }}
+                </p>
+            </div>
+
+            <button type="button" class="modal-close" (click)="closeModal()" [disabled]="saving">
+                ×
+            </button>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="saveWorkingPeriod()">
+            <div class="form-group">
+                <label id="dayOfWeekLabel">Jour de la semaine</label>
+
+                <div class="day-select-container" (click)="$event.stopPropagation()">
+                    <button
+                        type="button"
+                        class="day-select-trigger"
+                        [class.open]="isDayDropdownOpen"
+                        [class.invalid]="form.controls.dayOfWeek.touched && form.controls.dayOfWeek.hasError('required')"
+                        [disabled]="isEditMode"
+                        [attr.aria-expanded]="isDayDropdownOpen"
+                        aria-haspopup="listbox"
+                        aria-labelledby="dayOfWeekLabel"
+                        (click)="toggleDayDropdown()">
+                        <span>{{ selectedDayLabel }}</span>
+                        <svg class="day-select-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6" />
+                        </svg>
+                    </button>
+
+                    @if (isDayDropdownOpen) {
+                    <div class="day-select-options" role="listbox" aria-labelledby="dayOfWeekLabel">
+                        @for (day of availableDays; track day.value) {
+                        <button
+                            type="button"
+                            class="day-select-option"
+                            role="option"
+                            [class.selected]="form.controls.dayOfWeek.value === day.value"
+                            [attr.aria-selected]="form.controls.dayOfWeek.value === day.value"
+                            (click)="selectDay(day.value)">
+                            <span>{{ day.label }}</span>
+                            @if (form.controls.dayOfWeek.value === day.value) {
+                            <span class="day-option-check">✓</span>
+                            }
+                        </button>
+                        }
+                    </div>
+                    }
+                </div>
+            </div>
+
+            <div class="time-fields">
+                <div class="form-group">
+                    <label>Heure de début</label>
+
+                    <div class="time-select-container">
+                        <button type="button" class="time-select-trigger" (click)="toggleStartTimeDropdown()">
+                            <span>{{ form.controls.startTime.value }}</span>
+                            <span class="dropdown-arrow">⌄</span>
+                        </button>
+
+                        @if (isStartTimeDropdownOpen) {
+                        <div class="time-options">
+                            @for (time of timeOptions; track time) {
+                            <button type="button" class="time-option"
+                                [class.selected]="form.controls.startTime.value === time"
+                                (click)="selectStartTime(time)">
+                                {{ time }}
+                            </button>
+                            }
+                        </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Heure de fin</label>
+
+                    <div class="time-select-container">
+                        <button type="button" class="time-select-trigger" (click)="toggleEndTimeDropdown()">
+                            <span>{{ form.controls.endTime.value }}</span>
+                            <span class="dropdown-arrow">⌄</span>
+                        </button>
+
+                        @if (isEndTimeDropdownOpen) {
+                        <div class="time-options">
+                            @for (time of timeOptions; track time) {
+                            <button type="button" class="time-option"
+                                [class.selected]="form.controls.endTime.value === time" (click)="selectEndTime(time)">
+                                {{ time }}
+                            </button>
+                            }
+                        </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            @if (errorMessage) {
+            <div class="form-error">
+                {{ errorMessage }}
+            </div>
+            }
+
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" (click)="closeModal()" [disabled]="saving">
+                    Annuler
+                </button>
+
+                <button type="submit" class="btn-primary" [disabled]="saving">
+                    {{ saving
+                    ? 'Enregistrement...'
+                    : (isEditMode ? 'Enregistrer les modifications' : 'Ajouter') }}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+}
+
+@if (isDeleteModalOpen) {
+<div class="modal-overlay" (click)="closeDeleteModal()">
+    <div class="modal delete-modal" (click)="$event.stopPropagation()">
+
+        <div class="modal-header">
+            <div>
+                <h2>Supprimer cet horaire ?</h2>
+                <p>Cette action est irréversible.</p>
+            </div>
+
+            <button type="button" class="modal-close" (click)="closeDeleteModal()" [disabled]="deleting">
+                ×
+            </button>
+        </div>
+
+        <p class="delete-description">
+            Voulez-vous vraiment supprimer l'horaire du
+            <strong>
+                {{ periodToDelete ? getDayLabel(periodToDelete.dayOfWeek) : '' }}
+            </strong>
+            ?
+        </p>
+
+        @if (errorMessage) {
+        <div class="form-error">{{ errorMessage }}</div>
+        }
+
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" (click)="closeDeleteModal()" [disabled]="deleting">
+                Annuler
+            </button>
+
+            <button type="button" class="btn-danger" (click)="confirmDelete()" [disabled]="deleting">
+                {{ deleting ? 'Suppression...' : 'Supprimer' }}
+            </button>
+        </div>
+    </div>
+</div>
+}

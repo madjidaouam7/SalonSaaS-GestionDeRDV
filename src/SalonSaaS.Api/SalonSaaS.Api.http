@@ -1,0 +1,6 @@
+@SalonSaaS.Api_HostAddress = http://localhost:5211
+
+GET {{SalonSaaS.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,181 @@
+<main class="selection-page">
+  <header class="page-topbar">
+    <button class="back-link" type="button" (click)="returnToBarberSelection()">
+      <span aria-hidden="true">←</span>
+      Retour au barbier
+    </button>
+    <div class="step-label">
+      <span class="step-number">03</span>
+      <span>Date et heure</span>
+      <span class="step-divider" aria-hidden="true"></span>
+      <span class="step-muted">Coordonnées</span>
+    </div>
+  </header>
+
+  <section class="page-heading">
+    <span class="eyebrow">Votre réservation</span>
+    <h1>Choisissez une date et une heure</h1>
+    <p>Consultez les journées et créneaux proposés par le salon.</p>
+  </section>
+
+  @if (!hasBookingContext()) {
+    <section class="message-card">
+      <span class="eyebrow">Sélection requise</span>
+      <h2>Choisissez d’abord vos prestations et votre barbier</h2>
+      <p>Ces choix sont nécessaires pour afficher les disponibilités.</p>
+      <button class="button button-secondary" type="button" (click)="returnToBarberSelection()">
+        Retour au barbier
+      </button>
+    </section>
+  } @else {
+    <section class="calendar-panel" aria-label="Calendrier des disponibilités">
+      <header class="calendar-heading">
+        <div>
+          <span class="eyebrow">Disponibilités</span>
+          <h2>{{ monthLabel() }}</h2>
+        </div>
+        <div class="month-navigation" aria-label="Navigation entre les mois">
+          <button
+            type="button"
+            class="month-button"
+            aria-label="Mois précédent"
+            [disabled]="!canGoToPreviousMonth()"
+            (click)="changeMonth(-1)"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            class="month-button"
+            aria-label="Mois suivant"
+            [disabled]="!canGoToNextMonth()"
+            (click)="changeMonth(1)"
+          >
+            ›
+          </button>
+        </div>
+      </header>
+
+      <div class="calendar-grid" role="grid" aria-label="Jours du mois">
+        @for (weekday of weekdays; track weekday) {
+          <span class="weekday" role="columnheader">{{ weekday }}</span>
+        }
+
+        @for (day of calendarCells(); track $index) {
+          @if (day; as calendarDay) {
+            <button
+              class="calendar-day"
+              type="button"
+              role="gridcell"
+              [class.available]="calendarDay.availability === 'available'"
+              [class.selected]="calendarDay.selected"
+              [class.unavailable]="calendarDay.availability === 'unavailable'"
+              [class.pending]="calendarDay.availability === 'loading'"
+              [class.failed]="calendarDay.availability === 'error'"
+              [disabled]="calendarDay.disabled"
+              [attr.aria-label]="formatDate(calendarDay.date, true)"
+              [attr.aria-pressed]="calendarDay.selected"
+              (click)="selectDate(calendarDay.date)"
+            >
+              <span>{{ calendarDay.dayNumber }}</span>
+              @if (calendarDay.availability === 'available') {
+                <span class="day-marker" aria-hidden="true"></span>
+              } @else if (calendarDay.availability === 'loading') {
+                <span class="day-marker loading-marker" aria-hidden="true"></span>
+              }
+            </button>
+          } @else {
+            <span class="calendar-empty-cell" aria-hidden="true"></span>
+          }
+        }
+      </div>
+
+      <div class="calendar-legend" aria-label="Légende du calendrier">
+        <span><i class="legend-dot available-dot"></i>Disponible</span>
+        <span><i class="legend-dot selected-dot"></i>Sélectionnée</span>
+        <span><i class="legend-dot unavailable-dot"></i>Indisponible</span>
+      </div>
+
+      @if (isLoadingAvailability()) {
+        <p class="loading-message" role="status" aria-live="polite">
+          Chargement des disponibilités…
+        </p>
+      }
+
+      @if (availabilityError()) {
+        <div class="availability-error" role="alert">
+          <span>{{ availabilityError() }}</span>
+          <button type="button" (click)="retryAvailability()">Réessayer</button>
+        </div>
+      } @else if (noAvailableDays()) {
+        <p class="calendar-notice" role="status">
+          Aucune journée disponible sur cette période.
+        </p>
+      }
+    </section>
+
+    @if (selectedDate(); as date) {
+      <section class="slots-panel" aria-labelledby="slots-title">
+        <header class="slots-heading">
+          <div>
+            <span class="eyebrow">Créneaux</span>
+            <h2 id="slots-title">{{ formatDate(date, true) }}</h2>
+          </div>
+          @if (isLoadingAvailability() && dayAvailability()[date] === 'loading') {
+            <span class="slots-loading" role="status">Chargement…</span>
+          }
+        </header>
+
+        @if (dayAvailability()[date] === 'error') {
+          <p class="calendar-notice" role="alert">
+            Les créneaux de cette date n’ont pas pu être chargés. Réessayez.
+          </p>
+        } @else if (selectedAvailableSlots().length === 0) {
+          <p class="calendar-notice">
+            Aucun créneau disponible pour cette date. Choisissez une autre journée.
+          </p>
+        } @else {
+          <div class="slot-list" role="group" aria-label="Créneaux disponibles">
+            @for (slot of selectedAvailableSlots(); track slot.startAt) {
+              <button
+                class="slot-button"
+                type="button"
+                [class.selected]="selectedStartAt() === slot.startAt"
+                [attr.aria-pressed]="selectedStartAt() === slot.startAt"
+                [disabled]="!slot.isAvailable"
+                (click)="selectSlot(slot)"
+              >
+                {{ formatSlotTime(slot.startAt) }}
+              </button>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <footer class="navigation-bar">
+      @if (selectedDate() && selectedStartAt() && hasValidSelection()) {
+        <p class="selected-copy">
+          {{ formatDate(selectedDate()!, true) }} à
+          <strong>{{ formatSlotTime(selectedStartAt()!) }}</strong>
+        </p>
+      } @else {
+        <p class="selected-copy">Sélectionnez une date puis un créneau disponible.</p>
+      }
+      <div class="navigation-actions">
+        <button class="button button-secondary" type="button" (click)="returnToBarberSelection()">
+          Retour
+        </button>
+        <button
+          class="button button-primary"
+          type="button"
+          [disabled]="!hasValidSelection()"
+          (click)="continueToCustomerDetails()"
+        >
+          Continuer
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </footer>
+  }
+</main>

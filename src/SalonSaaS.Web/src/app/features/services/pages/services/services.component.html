@@ -1,0 +1,334 @@
+<section class="services-page">
+    <header class="page-header">
+        <div>
+            <span class="eyebrow">GESTION DU SALON</span>
+            <h1>Prestations</h1>
+            <p>Gérez les prestations proposées par votre salon.</p>
+        </div>
+
+        <button type="button" class="btn btn-primary" (click)="openCreateModal()" [disabled]="categories.length === 0">
+            <span class="plus-icon">+</span>
+            Ajouter une prestation
+        </button>
+    </header>
+
+    @if (successMessage) {
+    <div class="alert alert-success" role="status">
+        <span>{{ successMessage }}</span>
+        <button type="button" class="alert-close" aria-label="Fermer la notification" title="Fermer"
+            (click)="dismissSuccessMessage()">×</button>
+    </div>
+    }
+
+    @if (errorMessage) {
+    <div class="alert alert-error" role="alert">
+        {{ errorMessage }}
+    </div>
+    }
+
+    <div class="summary-card">
+        <div class="summary-icon">✂</div>
+        <div>
+            <span class="summary-label">Prestations actives</span>
+            <strong>{{ activeServicesCount }}</strong>
+        </div>
+        <span class="summary-total">{{ services.length }} au total</span>
+    </div>
+
+    @if (categories.length === 0 && !isLoading) {
+    <div class="notice">
+        <strong>Aucune catégorie disponible</strong>
+        <p>
+            Vous devez d'abord créer une catégorie avant de pouvoir ajouter
+            des prestations.
+        </p>
+    </div>
+    }
+
+    @if (isLoading) {
+    <div class="loading-state">
+        <span class="spinner"></span>
+        <p>Chargement des prestations...</p>
+    </div>
+    } @else if (services.length === 0) {
+    <div class="empty-state">
+        <div class="empty-icon">✂</div>
+        <h2>Aucune prestation pour le moment</h2>
+        <p>
+            Ajoutez votre première prestation pour commencer à organiser
+            votre catalogue.
+        </p>
+
+        @if (categories.length > 0) {
+        <button type="button" class="btn btn-primary" (click)="openCreateModal()">
+            Ajouter une prestation
+        </button>
+        }
+    </div>
+    } @else {
+    <div class="services-list">
+        @for (service of services; track service.id) {
+        <article class="service-card">
+            <div class="service-main">
+                <div class="service-heading">
+                    <div>
+                        <span class="category-label">
+                            {{ getCategoryName(service.serviceCategoryId) }}
+                        </span>
+                        <h2>{{ service.name }}</h2>
+                    </div>
+
+                    <span class="status-badge" [class.active]="service.isActive" [class.inactive]="!service.isActive">
+                        {{ service.isActive ? 'Active' : 'Désactivée' }}
+                    </span>
+                </div>
+
+                @if (service.description) {
+                <p class="service-description">{{ service.description }}</p>
+                }
+
+                <div class="service-details">
+                    <span class="detail-item">
+                        <span class="detail-icon">◷</span>
+                        {{ service.durationMinutes }} min
+                    </span>
+
+                    <strong class="service-price">
+                        {{ service.price | number:'1.2-2' }}
+                        <span>DA</span>
+                    </strong>
+                </div>
+            </div>
+
+            <div class="service-actions">
+                <button type="button" class="icon-action edit-action" title="Modifier la prestation"
+                    aria-label="Modifier la prestation" (click)="openEditModal(service)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                    </svg>
+                </button>
+
+                <button type="button" class="icon-action status-action" [class.activate-action]="!service.isActive"
+                    [disabled]="changingStatusId !== null"
+                    [title]="service.isActive ? 'Désactiver la prestation' : 'Activer la prestation'"
+                    [attr.aria-label]="service.isActive ? 'Désactiver la prestation' : 'Activer la prestation'"
+                    (click)="toggleStatus(service)">
+                    @if (changingStatusId === service.id) {
+                    <span class="action-spinner"></span>
+                    } @else if (service.isActive) {
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="6" y="4" width="4" height="16" rx="1" />
+                        <rect x="14" y="4" width="4" height="16" rx="1" />
+                    </svg>
+                    } @else {
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m8 5 12 7-12 7z" />
+                    </svg>
+                    }
+                </button>
+
+                <button type="button" class="icon-action delete-action" title="Supprimer la prestation"
+                    aria-label="Supprimer la prestation" (click)="openDeleteModal(service)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 6h18" />
+                        <path d="M8 6V4h8v2" />
+                        <path d="m19 6-1 14H6L5 6" />
+                        <path d="M10 11v5M14 11v5" />
+                    </svg>
+                </button>
+            </div>
+        </article>
+        }
+    </div>
+    }
+</section>
+
+@if (isFormModalOpen) {
+<div class="modal-backdrop" (click)="closeFormModal()">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="service-modal-title"
+        (click)="$event.stopPropagation()">
+
+        <header class="modal-header">
+            <div>
+                <span class="eyebrow">CATALOGUE DU SALON</span>
+                <h2 id="service-modal-title">
+                    {{ editingService ? 'Modifier la prestation' : 'Nouvelle prestation' }}
+                </h2>
+            </div>
+
+            <button type="button" class="close-button" aria-label="Fermer" [disabled]="isSaving"
+                (click)="closeFormModal()">×</button>
+        </header>
+
+        @if (modalError) {
+        <div class="alert alert-error" role="alert">
+            {{ modalError }}
+        </div>
+        }
+
+        <form [formGroup]="serviceForm" (ngSubmit)="saveService()">
+
+            <!-- Sélection personnalisée de catégorie -->
+            <div class="form-field">
+                <label id="serviceCategoryLabel">Catégorie *</label>
+
+                <div class="category-select" (click)="$event.stopPropagation()">
+                    <button type="button" class="category-select-trigger" [class.open]="isCategoryDropdownOpen"
+                        [class.invalid]="serviceForm.controls.serviceCategoryId.touched && serviceForm.controls.serviceCategoryId.hasError('required')"
+                        [disabled]="isSaving" [attr.aria-expanded]="isCategoryDropdownOpen" aria-haspopup="listbox"
+                        aria-labelledby="serviceCategoryLabel" (click)="toggleCategoryDropdown()">
+
+                        <span [class.placeholder]="!selectedCategoryName">
+                            {{ selectedCategoryName || 'Sélectionner une catégorie' }}
+                        </span>
+
+                        <svg class="category-select-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6" />
+                        </svg>
+                    </button>
+
+                    @if (isCategoryDropdownOpen) {
+                    <div class="category-select-options" role="listbox" aria-labelledby="serviceCategoryLabel">
+
+                        @for (category of categories; track category.id) {
+                        <button type="button" class="category-select-option" role="option"
+                            [class.selected]="serviceForm.controls.serviceCategoryId.value === category.id"
+                            [attr.aria-selected]="serviceForm.controls.serviceCategoryId.value === category.id"
+                            (click)="selectCategory(category)">
+
+                            <span>{{ category.name }}</span>
+
+                            @if (!category.isActive) {
+                            <small>Désactivée</small>
+                            }
+
+                            @if (serviceForm.controls.serviceCategoryId.value === category.id) {
+                            <span class="category-option-check">✓</span>
+                            }
+                        </button>
+                        }
+                    </div>
+                    }
+                </div>
+
+                @if (
+                serviceForm.controls.serviceCategoryId.touched &&
+                serviceForm.controls.serviceCategoryId.hasError('required')
+                ) {
+                <small class="field-error">Veuillez sélectionner une catégorie.</small>
+                }
+            </div>
+
+            <div class="form-field">
+                <label for="serviceName">Nom de la prestation *</label>
+                <input id="serviceName" type="text" formControlName="name" maxlength="100"
+                    placeholder="Ex. Coupe classique" />
+
+                @if (serviceForm.controls.name.touched && serviceForm.controls.name.hasError('required')) {
+                <small class="field-error">Le nom est obligatoire.</small>
+                }
+
+                @if (serviceForm.controls.name.touched && serviceForm.controls.name.hasError('maxlength')) {
+                <small class="field-error">Le nom ne peut pas dépasser 100 caractères.</small>
+                }
+            </div>
+
+            <div class="form-field">
+                <label for="serviceDescription">Description</label>
+                <textarea id="serviceDescription" formControlName="description" maxlength="1000" rows="3"
+                    placeholder="Description facultative de la prestation..."></textarea>
+
+                @if (serviceForm.controls.description.touched &&
+                serviceForm.controls.description.hasError('maxlength')) {
+                <small class="field-error">
+                    La description ne peut pas dépasser 1000 caractères.
+                </small>
+                }
+            </div>
+
+            <div class="form-row">
+                <div class="form-field">
+                    <label for="servicePrice">Prix (DA) *</label>
+                    <input id="servicePrice" type="number" formControlName="price" min="0" step="0.01"
+                        placeholder="Ex. 500" />
+
+                    @if (serviceForm.controls.price.touched &&
+                    serviceForm.controls.price.hasError('required')) {
+                    <small class="field-error">Le prix est obligatoire.</small>
+                    }
+
+                    @if (serviceForm.controls.price.touched &&
+                    serviceForm.controls.price.hasError('min')) {
+                    <small class="field-error">Le prix ne peut pas être négatif.</small>
+                    }
+                </div>
+
+                <div class="form-field">
+                    <label for="serviceDuration">Durée (minutes) *</label>
+                    <input id="serviceDuration" type="number" formControlName="durationMinutes" min="1" step="1"
+                        placeholder="Ex. 30" />
+
+                    @if (serviceForm.controls.durationMinutes.touched &&
+                    serviceForm.controls.durationMinutes.invalid) {
+                    <small class="field-error">
+                        La durée doit être un entier supérieur à zéro.
+                    </small>
+                    }
+                </div>
+            </div>
+
+            <footer class="modal-actions">
+                <button type="button" class="btn btn-secondary" [disabled]="isSaving" (click)="closeFormModal()">
+                    Annuler
+                </button>
+
+                <button type="submit" class="btn btn-primary" [disabled]="isSaving">
+                    {{ isSaving ? 'Enregistrement...' : (editingService ? 'Enregistrer' : 'Créer la prestation') }}
+                </button>
+            </footer>
+        </form>
+    </section>
+</div>
+}
+
+@if (isDeleteModalOpen && serviceToDelete) {
+<div class="modal-backdrop" (click)="closeDeleteModal()">
+    <section class="modal delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title"
+        (click)="$event.stopPropagation()">
+
+        <header class="modal-header">
+            <div>
+                <span class="eyebrow">CONFIRMATION</span>
+                <h2 id="delete-modal-title">Supprimer la prestation</h2>
+            </div>
+
+            <button type="button" class="close-button" aria-label="Fermer" [disabled]="isDeleting"
+                (click)="closeDeleteModal()">×</button>
+        </header>
+
+        @if (modalError) {
+        <div class="alert alert-error" role="alert">
+            {{ modalError }}
+        </div>
+        }
+
+        <p>
+            Voulez-vous vraiment supprimer la prestation
+            <strong>{{ serviceToDelete.name }}</strong> ?
+        </p>
+
+        <p class="delete-warning">Cette action est irréversible.</p>
+
+        <footer class="modal-actions">
+            <button type="button" class="btn btn-secondary" [disabled]="isDeleting" (click)="closeDeleteModal()">
+                Annuler
+            </button>
+
+            <button type="button" class="btn btn-danger" [disabled]="isDeleting" (click)="confirmDelete()">
+                {{ isDeleting ? 'Suppression...' : 'Confirmer la suppression' }}
+            </button>
+        </footer>
+    </section>
+</div>
+}

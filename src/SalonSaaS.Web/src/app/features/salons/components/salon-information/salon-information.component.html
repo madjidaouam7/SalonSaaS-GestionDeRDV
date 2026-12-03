@@ -1,0 +1,273 @@
+<div class="salon-information">
+  @if (isLoading()) {
+    <section class="state-card" aria-live="polite">
+      <span class="loading-spinner" aria-hidden="true"></span>
+      <p>Chargement des informations du salon...</p>
+    </section>
+  } @else if (loadErrorMessage()) {
+    <section class="state-card error-card" role="alert">
+      <h3>Les informations n’ont pas pu être chargées</h3>
+      <p>{{ loadErrorMessage() }}</p>
+      <button class="secondary-button" type="button" (click)="loadSalon()">
+        Réessayer
+      </button>
+    </section>
+  } @else {
+    <section class="form-section publication-section" aria-labelledby="publication-heading">
+      <div class="publication-copy">
+        <div class="section-heading">
+          <h3 id="publication-heading">Publication du salon</h3>
+          <p>Contrôlez si votre salon est visible et peut recevoir des réservations en ligne.</p>
+        </div>
+
+        <div class="publication-status" [class.published]="isPublished()">
+          <span class="publication-indicator" aria-hidden="true"></span>
+          {{ isPublished() ? 'Publié' : 'Non publié' }}
+        </div>
+      </div>
+
+      @if (publicationErrorMessage()) {
+        <p class="feedback error-message" role="alert">{{ publicationErrorMessage() }}</p>
+      }
+      @if (publicationSuccessMessage()) {
+        <p class="feedback success-message" role="status">{{ publicationSuccessMessage() }}</p>
+      }
+
+      @if (isPublished()) {
+        <button
+          class="secondary-button publication-button"
+          type="button"
+          [disabled]="isChangingPublication()"
+          (click)="requestUnpublishConfirmation()">
+          Dépublier mon salon
+        </button>
+      } @else {
+        <button
+          class="primary-button publication-button"
+          type="button"
+          [disabled]="isChangingPublication()"
+          (click)="publishSalon()">
+          {{ isChangingPublication() ? 'Publication...' : 'Publier mon salon' }}
+        </button>
+      }
+    </section>
+
+    <section class="form-section public-link-section" aria-labelledby="public-link-heading">
+      <div class="section-heading">
+        <h3 id="public-link-heading">Lien public du salon</h3>
+        <p>Partagez cette adresse avec vos clients pour leur permettre de découvrir votre salon.</p>
+      </div>
+
+      @if (isPublished()) {
+        <p class="public-salon-url" aria-label="Adresse publique du salon">
+          {{ publicSalonUrl }}
+        </p>
+
+        @if (publicLinkErrorMessage()) {
+          <p class="feedback error-message" role="alert">{{ publicLinkErrorMessage() }}</p>
+        }
+        @if (publicLinkSuccessMessage()) {
+          <p class="feedback success-message" role="status">{{ publicLinkSuccessMessage() }}</p>
+        }
+
+        <div class="public-link-actions">
+          <button class="secondary-button" type="button" (click)="copyPublicSalonLink()">
+            Copier le lien
+          </button>
+          <a
+            class="primary-button public-link-preview"
+            [href]="publicSalonUrl"
+            target="_blank"
+            rel="noopener noreferrer">
+            Voir ma page publique
+          </a>
+        </div>
+      } @else {
+        <p class="public-link-unpublished" role="status">
+          Votre salon doit être publié pour être accessible aux clients.
+        </p>
+      }
+    </section>
+
+    <section class="form-section">
+      <div class="section-heading">
+        <h3>Informations générales</h3>
+        <p>Présentez les informations principales de votre salon.</p>
+      </div>
+
+      <form
+        [formGroup]="salonForm"
+        (ngSubmit)="saveInformation()"
+        (input)="clearInformationMessages()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="salon-name">Nom du salon <span aria-hidden="true">*</span></label>
+            <input
+              id="salon-name"
+              type="text"
+              formControlName="name"
+              maxlength="150"
+              autocomplete="organization">
+            @if (salonForm.controls.name.touched && salonForm.controls.name.hasError('required')) {
+              <small>Le nom du salon est obligatoire.</small>
+            } @else if (salonForm.controls.name.touched && salonForm.controls.name.hasError('pattern')) {
+              <small>Le nom du salon ne peut pas être composé uniquement d’espaces.</small>
+            } @else if (salonForm.controls.name.touched && salonForm.controls.name.hasError('maxlength')) {
+              <small>Le nom ne peut pas dépasser 150 caractères.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="salon-phone">Téléphone</label>
+            <input
+              id="salon-phone"
+              type="tel"
+              formControlName="phoneNumber"
+              maxlength="30"
+              autocomplete="tel">
+            @if (salonForm.controls.phoneNumber.touched && salonForm.controls.phoneNumber.hasError('maxlength')) {
+              <small>Le téléphone ne peut pas dépasser 30 caractères.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="salon-email">Email</label>
+            <input
+              id="salon-email"
+              type="email"
+              formControlName="email"
+              maxlength="254"
+              autocomplete="email">
+            @if (salonForm.controls.email.touched && salonForm.controls.email.hasError('email')) {
+              <small>Saisissez une adresse email valide.</small>
+            } @else if (salonForm.controls.email.touched && salonForm.controls.email.hasError('maxlength')) {
+              <small>L’email ne peut pas dépasser 254 caractères.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="salon-address">Adresse</label>
+            <input
+              id="salon-address"
+              type="text"
+              formControlName="address"
+              maxlength="300"
+              autocomplete="street-address">
+            @if (salonForm.controls.address.touched && salonForm.controls.address.hasError('maxlength')) {
+              <small>L’adresse ne peut pas dépasser 300 caractères.</small>
+            }
+          </div>
+
+          <div class="form-group full-width">
+            <label for="salon-description">Description</label>
+            <textarea
+              id="salon-description"
+              formControlName="description"
+              maxlength="1000"
+              rows="4"></textarea>
+            @if (salonForm.controls.description.touched && salonForm.controls.description.hasError('maxlength')) {
+              <small>La description ne peut pas dépasser 1000 caractères.</small>
+            }
+          </div>
+        </div>
+
+        @if (informationErrorMessage()) {
+          <p class="feedback error-message" role="alert">{{ informationErrorMessage() }}</p>
+        }
+        @if (informationSuccessMessage()) {
+          <p class="feedback success-message" role="status">{{ informationSuccessMessage() }}</p>
+        }
+
+        <button class="primary-button" type="submit" [disabled]="isSavingInformation()">
+          {{ isSavingInformation() ? 'Enregistrement...' : 'Enregistrer les informations' }}
+        </button>
+      </form>
+    </section>
+
+    <section class="form-section slug-section">
+      <div class="section-heading">
+        <h3>Slug du salon</h3>
+        <p>Le slug identifie votre salon. Il ne constitue pas une URL complète.</p>
+      </div>
+
+      <p class="current-slug">
+        Slug actuel <strong>{{ currentSlug() }}</strong>
+      </p>
+
+      <form
+        [formGroup]="slugForm"
+        (ngSubmit)="changeSlug()"
+        (input)="clearSlugMessages()">
+        <div class="form-group">
+          <label for="new-salon-slug">Nouveau slug</label>
+          <input
+            id="new-salon-slug"
+            type="text"
+            formControlName="slug"
+            maxlength="100"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-describedby="slug-hint">
+          <small id="slug-hint" class="field-hint">
+            Minuscules, chiffres et tirets uniquement; 100 caractères maximum.
+          </small>
+          @if (slugForm.controls.slug.touched && slugForm.controls.slug.hasError('required')) {
+            <small>Le nouveau slug est obligatoire.</small>
+          } @else if (slugForm.controls.slug.touched && slugForm.controls.slug.hasError('pattern')) {
+            <small>Utilisez des minuscules et des chiffres, séparés éventuellement par des tirets.</small>
+          } @else if (slugForm.controls.slug.touched && slugForm.controls.slug.hasError('maxlength')) {
+            <small>Le slug ne peut pas dépasser 100 caractères.</small>
+          }
+        </div>
+
+        @if (slugErrorMessage()) {
+          <p class="feedback error-message" role="alert">{{ slugErrorMessage() }}</p>
+        }
+        @if (slugSuccessMessage()) {
+          <p class="feedback success-message" role="status">{{ slugSuccessMessage() }}</p>
+        }
+
+        <button class="secondary-button" type="submit" [disabled]="isChangingSlug()">
+          {{ isChangingSlug() ? 'Modification...' : 'Modifier le slug' }}
+        </button>
+      </form>
+    </section>
+
+    @if (isUnpublishConfirmationOpen()) {
+      <div class="confirmation-backdrop" (click)="cancelUnpublish()">
+        <section
+          class="confirmation-dialog"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="unpublish-title"
+          (click)="$event.stopPropagation()">
+          <span class="eyebrow">CONFIRMATION</span>
+          <h3 id="unpublish-title">Dépublier votre salon ?</h3>
+          <p>Votre salon ne sera plus visible pour les clients et ne pourra plus recevoir de réservations en ligne.</p>
+
+          @if (publicationErrorMessage()) {
+            <p class="feedback error-message" role="alert">{{ publicationErrorMessage() }}</p>
+          }
+
+          <div class="confirmation-actions">
+            <button
+              class="secondary-button"
+              type="button"
+              [disabled]="isChangingPublication()"
+              (click)="cancelUnpublish()">
+              Garder publié
+            </button>
+            <button
+              class="unpublish-confirm-button"
+              type="button"
+              [disabled]="isChangingPublication()"
+              (click)="confirmUnpublish()">
+              {{ isChangingPublication() ? 'Dépublication...' : 'Confirmer la dépublication' }}
+            </button>
+          </div>
+        </section>
+      </div>
+    }
+  }
+</div>

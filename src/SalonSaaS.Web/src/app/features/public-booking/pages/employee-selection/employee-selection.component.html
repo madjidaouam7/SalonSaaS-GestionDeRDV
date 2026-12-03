@@ -1,0 +1,118 @@
+<main class="selection-page">
+  <header class="page-topbar">
+    <button class="back-link" type="button" (click)="returnToServices()">
+      <span aria-hidden="true">←</span>
+      Retour aux prestations
+    </button>
+    <div class="step-label">
+      <span class="step-number">02</span>
+      <span>Barbier</span>
+      <span class="step-divider" aria-hidden="true"></span>
+      <span class="step-muted">Date et heure</span>
+    </div>
+  </header>
+
+  <section class="page-heading">
+    <span class="eyebrow">Votre réservation</span>
+    <h1>Choisissez votre barbier</h1>
+    <p>Sélectionnez la personne qui réalisera toutes vos prestations.</p>
+  </section>
+
+  @if (isLoading()) {
+    <section class="employee-loading" aria-live="polite" aria-busy="true">
+      <span class="loading-card"></span>
+      <span class="loading-card"></span>
+      <span class="loading-card"></span>
+      <p>Recherche des barbiers disponibles…</p>
+    </section>
+  } @else if (!hasSelectedServices()) {
+    <section class="message-card">
+      <span class="eyebrow">Prestations requises</span>
+      <h2>Choisissez d’abord vos prestations</h2>
+      <p>Le choix des barbiers dépend des prestations sélectionnées.</p>
+      <button class="button button-secondary" type="button" (click)="returnToServices()">
+        Retour aux prestations
+      </button>
+    </section>
+  } @else if (errorMessage()) {
+    <section class="message-card" role="alert">
+      <span class="eyebrow">Chargement impossible</span>
+      <h2>Barbiers indisponibles</h2>
+      <p>{{ errorMessage() }}</p>
+      <button class="button button-secondary" type="button" (click)="loadEmployees()">
+        Réessayer
+      </button>
+    </section>
+  } @else if (employees().length === 0) {
+    <section class="message-card">
+      <span class="eyebrow">Disponibilités</span>
+      <h2>Aucun barbier disponible</h2>
+      <p>Aucun barbier actif ne propose l’ensemble des prestations sélectionnées.</p>
+      <button class="button button-secondary" type="button" (click)="returnToServices()">
+        Modifier mes prestations
+      </button>
+    </section>
+  } @else {
+    <section class="employee-grid" aria-label="Barbiers disponibles">
+      @for (employee of employees(); track employee.id) {
+        <button
+          class="employee-card"
+          type="button"
+          [class.selected]="selectedEmployeeId() === employee.id"
+          [attr.aria-pressed]="selectedEmployeeId() === employee.id"
+          (click)="selectEmployee(employee.id)"
+        >
+          @if (employee.photoUrl) {
+            <img
+              class="employee-photo"
+              [src]="employee.photoUrl"
+              [alt]="getFullName(employee)"
+              loading="lazy"
+            />
+          } @else {
+            <span class="employee-avatar" aria-hidden="true">
+              {{ getInitials(employee) }}
+            </span>
+          }
+
+          <span class="employee-copy">
+            <span class="employee-name">{{ getFullName(employee) }}</span>
+            @if (employee.description) {
+              <span class="employee-description">{{ employee.description }}</span>
+            }
+          </span>
+
+          <span class="selection-indicator" aria-hidden="true">
+            {{ selectedEmployeeId() === employee.id ? '✓' : '+' }}
+          </span>
+        </button>
+      }
+    </section>
+  }
+
+  @if (!isLoading() && hasSelectedServices() && !errorMessage()) {
+    <footer class="navigation-bar">
+      @if (selectedEmployee(); as employee) {
+        <p class="selected-copy">
+          Barbier sélectionné : <strong>{{ getFullName(employee) }}</strong>
+        </p>
+      } @else {
+        <p class="selected-copy">Sélectionnez un barbier pour continuer.</p>
+      }
+      <div class="navigation-actions">
+        <button class="button button-secondary" type="button" (click)="returnToServices()">
+          Retour
+        </button>
+        <button
+          class="button button-primary"
+          type="button"
+          [disabled]="!selectedEmployeeId()"
+          (click)="continueToDateSelection()"
+        >
+          Continuer
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </footer>
+  }
+</main>

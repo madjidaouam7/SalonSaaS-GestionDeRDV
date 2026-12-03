@@ -1,0 +1,163 @@
+
+<div class="dashboard-layout">
+
+  @if (isMenuOpen()) {
+    <button
+      class="sidebar-overlay"
+      type="button"
+      aria-label="Fermer le menu"
+      (click)="closeMenu()">
+    </button>
+  }
+
+  <aside
+    class="sidebar"
+    [class.sidebar-open]="isMenuOpen()">
+
+    <div class="sidebar-brand">
+      <div class="brand-icon">
+        <span>S</span>
+      </div>
+      <span>SalonSaaS</span>
+    </div>
+
+    <nav class="sidebar-nav">
+
+      <div class="nav-section-title">MENU PRINCIPAL</div>
+
+      <a
+        routerLink="/dashboard"
+        [routerLinkActiveOptions]="{ exact: true }"
+        routerLinkActive="active"
+        class="nav-link"
+        (click)="closeMenu()">
+
+        <span class="nav-icon">⌂</span>
+        <span>Tableau de bord</span>
+      </a>
+
+      <a
+        routerLink="/dashboard/salon"
+        routerLinkActive="active"
+        class="nav-link"
+        (click)="closeMenu()">
+        <span class="nav-icon">◇</span>
+        <span>Mon salon</span>
+      </a>
+
+      <a
+        routerLink="/dashboard/categories"
+        routerLinkActive="active"
+        class="nav-link"
+        (click)="closeMenu()">
+        <span class="nav-icon">▦</span>
+        <span>Catégories</span>
+      </a>
+
+      <a
+        routerLink="/dashboard/services"
+        routerLinkActive="active"
+        class="nav-link"
+        (click)="closeMenu()">
+        <span class="nav-icon">✂</span>
+        <span>Prestations</span>
+      </a>
+
+      <a
+        routerLink="/dashboard/employees"
+        [routerLinkActiveOptions]="{ exact: true }"
+        routerLinkActive="active"
+        class="nav-link"
+        (click)="closeMenu()">
+        <span class="nav-icon">♙</span>
+        <span>Employés</span>
+      </a>
+
+      <a
+        routerLink="/dashboard/salon-hours"
+        routerLinkActive="active"
+        class="nav-link"
+        (click)="closeMenu()">
+        <span class="nav-icon">◷</span>
+        <span>Horaires du salon</span>
+      </a>
+
+      <a
+        routerLink="/dashboard/employees/working-hours"
+        routerLinkActive="active"
+        class="nav-link"
+        (click)="closeMenu()">
+        <span class="nav-icon">◴</span>
+        <span>Horaires des employés</span>
+      </a>
+
+      <a
+        routerLink="/dashboard/closures"
+        routerLinkActive="active"
+        class="nav-link"
+        (click)="closeMenu()">
+        <span class="nav-icon">×</span>
+        <span>Fermetures et absences</span>
+      </a>
+
+      <a
+        routerLink="/dashboard/appointments"
+        routerLinkActive="active"
+        class="nav-link"
+        (click)="closeMenu()">
+        <span class="nav-icon">▣</span>
+        <span>Rendez-vous</span>
+      </a>
+
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="user-avatar">P</div>
+        <div class="user-info">
+          <strong>Propriétaire</strong>
+          <span>Espace de gestion</span>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <div class="main-area">
+
+    <header class="topbar">
+
+      <button
+        type="button"
+        class="menu-toggle"
+        aria-label="Ouvrir le menu"
+        (click)="toggleMenu()">
+        ☰
+      </button>
+
+      <div class="topbar-title">
+        Espace de gestion
+      </div>
+
+      <button
+        type="button"
+        class="logout-button"
+        (click)="onLogout()"
+        [disabled]="isLoggingOut()">
+
+        <span>↪</span>
+        <span class="logout-text">
+          {{ isLoggingOut() ? 'Déconnexion...' : 'Déconnexion' }}
+        </span>
+
+      </button>
+
+    </header>
+
+    <main class="main-content">
+      <router-outlet />
+    </main>
+
+  </div>
+
+</div>

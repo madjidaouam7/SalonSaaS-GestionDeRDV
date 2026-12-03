@@ -1,0 +1,98 @@
+<main class="public-page">
+  <header class="topbar">
+    <a
+      class="brand"
+      routerLink="/"
+      queryParamsHandling="preserve"
+      aria-label="Accueil SalonSaaS"
+    >
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span>SalonSaaS</span>
+    </a>
+    <span class="topbar-label">Votre rendez-vous commence ici</span>
+  </header>
+
+  @if (isLoading()) {
+    <section class="loading-state" aria-live="polite" aria-busy="true">
+      <div class="loading-cover"></div>
+      <div class="loading-lines">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+      <p>Chargement des informations du salon…</p>
+    </section>
+  } @else if (errorMessage()) {
+    <section class="error-state" role="alert">
+      <span class="eyebrow">Salon indisponible</span>
+      <h1>Nous n’avons pas pu afficher cette page</h1>
+      <p>{{ errorMessage() }}</p>
+      <button class="button button-secondary" type="button" (click)="loadSalon()">
+        Réessayer
+      </button>
+    </section>
+  } @else if (salon(); as salon) {
+    <section class="salon-page">
+      <div class="cover">
+        <img
+          class="cover-image"
+          src="/salon-cover.svg"
+          alt=""
+          aria-hidden="true"
+        />
+        <div class="cover-shade"></div>
+        <div class="cover-content">
+          <span class="cover-kicker">Un moment rien qu’à vous</span>
+          <p>Réservation en ligne</p>
+        </div>
+      </div>
+
+      <article class="salon-card">
+        <div class="salon-intro">
+          <span class="eyebrow">Bienvenue chez</span>
+          <h1>{{ salon.name }}</h1>
+          @if (salon.description) {
+            <p class="salon-description">{{ salon.description }}</p>
+          }
+        </div>
+
+        <div class="salon-details">
+          @if (salon.address) {
+            <div class="detail">
+              <span class="detail-label">Adresse</span>
+              <p>{{ salon.address }}</p>
+            </div>
+          }
+          @if (salon.phoneNumber) {
+            <div class="detail">
+              <span class="detail-label">Téléphone</span>
+              <a [href]="'tel:' + salon.phoneNumber">{{ salon.phoneNumber }}</a>
+            </div>
+          }
+          @if (salon.email) {
+            <div class="detail">
+              <span class="detail-label">Email</span>
+              <a [href]="'mailto:' + salon.email">{{ salon.email }}</a>
+            </div>
+          }
+        </div>
+
+        <div class="booking-action">
+          <div class="action-copy">
+            <span class="eyebrow">À votre rythme</span>
+            <p>Choisissez les prestations qui vous conviennent.</p>
+          </div>
+          <button class="button button-primary" type="button" (click)="startBooking()">
+            Prendre rendez-vous
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </article>
+    </section>
+  }
+
+  <footer class="footer">
+    <span>SalonSaaS</span>
+    <span>Une expérience pensée pour vous</span>
+  </footer>
+</main>

@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SalonSaaS.Api/SalonSaaS.Api.csproj" />
+    <Project Path="src/SalonSaaS.Application/SalonSaaS.Application.csproj" />
+    <Project Path="src/SalonSaaS.Domain/SalonSaaS.Domain.csproj" />
+    <Project Path="src/SalonSaaS.Infrastructure/SalonSaaS.Infrastructure.csproj" />
+  </Folder>
+</Solution>

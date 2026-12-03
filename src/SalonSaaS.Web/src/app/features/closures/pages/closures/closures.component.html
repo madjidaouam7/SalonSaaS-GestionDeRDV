@@ -1,0 +1,342 @@
+<section class="closures-page">
+    <header class="page-header">
+        <div>
+            <span class="eyebrow">GESTION DU SALON</span>
+            <h1>Fermetures et absences</h1>
+            <p>Planifiez les jours où le salon ou un membre de l’équipe ne sera pas disponible.</p>
+        </div>
+    </header>
+
+    @if (successMessage) {
+    <div class="alert alert-success" role="status">
+        <span>{{ successMessage }}</span>
+        <button type="button" class="alert-close" aria-label="Fermer la notification"
+            (click)="dismissSuccessMessage()">×</button>
+    </div>
+    }
+
+    @if (errorMessage) {
+    <div class="alert alert-error" role="alert">{{ errorMessage }}</div>
+    }
+
+    <form class="closure-form" [formGroup]="form" (ngSubmit)="submit()">
+        <section class="form-step">
+            <div class="step-heading">
+                <span class="step-number">01</span>
+                <div>
+                    <h2>Qui est concerné ?</h2>
+                    <p>Choisissez le périmètre de l’indisponibilité.</p>
+                </div>
+            </div>
+
+            <div class="choice-grid">
+                <button type="button" class="choice-card" [class.selected]="form.controls.scope.value === 'salon'"
+                    [attr.aria-pressed]="form.controls.scope.value === 'salon'" (click)="selectScope('salon')">
+                    <span class="choice-icon salon-icon" aria-hidden="true">⌂</span>
+                    <span class="choice-copy">
+                        <strong>Tout le salon</strong>
+                        <small>Fermeture de l’établissement pour toute l’équipe</small>
+                    </span>
+                    <span class="choice-check" aria-hidden="true">✓</span>
+                </button>
+
+                <button type="button" class="choice-card" [class.selected]="form.controls.scope.value === 'employee'"
+                    [attr.aria-pressed]="form.controls.scope.value === 'employee'"
+                    (click)="selectScope('employee')">
+                    <span class="choice-icon employee-icon" aria-hidden="true">♙</span>
+                    <span class="choice-copy">
+                        <strong>Un employé</strong>
+                        <small>Absence individuelle, le reste de l’équipe reste disponible</small>
+                    </span>
+                    <span class="choice-check" aria-hidden="true">✓</span>
+                </button>
+            </div>
+
+            @if (form.controls.scope.value === 'employee') {
+            <div class="employee-field">
+                <label id="employeeSelectLabel">Employé</label>
+
+                <div class="employee-select" (click)="$event.stopPropagation()">
+                    <button type="button" class="employee-select-trigger" [class.open]="isEmployeeDropdownOpen"
+                        [class.invalid]="form.controls.employeeId.touched && form.controls.employeeId.hasError('required')"
+                        [disabled]="isSubmitting || employees.length === 0"
+                        [attr.aria-expanded]="isEmployeeDropdownOpen" aria-haspopup="listbox"
+                        aria-labelledby="employeeSelectLabel" (click)="toggleEmployeeDropdown()">
+                        <span [class.placeholder]="!selectedEmployeeName">
+                            {{ selectedEmployeeName || (employees.length ? 'Sélectionner un employé' : 'Aucun employé disponible') }}
+                        </span>
+                        <svg class="select-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6" />
+                        </svg>
+                    </button>
+
+                    @if (isEmployeeDropdownOpen) {
+                    <div class="employee-select-options" role="listbox" aria-labelledby="employeeSelectLabel">
+                        @for (employee of employees; track employee.id) {
+                        <button type="button" class="employee-select-option" role="option"
+                            [class.selected]="form.controls.employeeId.value === employee.id"
+                            [attr.aria-selected]="form.controls.employeeId.value === employee.id"
+                            (click)="selectEmployee(employee)">
+                            <span>{{ getEmployeeName(employee) }}</span>
+                            @if (form.controls.employeeId.value === employee.id) {
+                            <span class="option-check" aria-hidden="true">✓</span>
+                            }
+                        </button>
+                        }
+                    </div>
+                    }
+                </div>
+
+                @if (form.controls.employeeId.touched && form.controls.employeeId.hasError('required')) {
+                <small class="field-error">Veuillez sélectionner un employé.</small>
+                }
+            </div>
+            }
+        </section>
+
+        <section class="form-step">
+            <div class="step-heading">
+                <span class="step-number">02</span>
+                <div>
+                    <h2>Quelle période ?</h2>
+                    <p>Les fermetures et absences couvrent des journées complètes.</p>
+                </div>
+            </div>
+
+            <div class="period-toggle" role="group" aria-label="Type de période">
+                <button type="button" [class.selected]="form.controls.periodSelection.value === 'single'"
+                    [attr.aria-pressed]="form.controls.periodSelection.value === 'single'"
+                    (click)="selectPeriodSelection('single')">
+                    Une seule journée
+                </button>
+                <button type="button" [class.selected]="form.controls.periodSelection.value === 'range'"
+                    [attr.aria-pressed]="form.controls.periodSelection.value === 'range'"
+                    (click)="selectPeriodSelection('range')">
+                    Plusieurs jours
+                </button>
+            </div>
+
+            @if (form.controls.periodSelection.value === 'single') {
+            <div class="date-fields single-date">
+                <div class="form-field">
+                    <label for="closureStartDate">Date</label>
+                    <input id="closureStartDate" type="date" formControlName="startDate" [min]="minDate">
+                    @if (form.controls.startDate.touched && form.controls.startDate.hasError('required')) {
+                    <small class="field-error">Veuillez choisir une date.</small>
+                    }
+                    @if (form.controls.startDate.touched && form.controls.startDate.hasError('dateInPast')) {
+                    <small class="field-error">Choisissez une date future.</small>
+                    }
+                </div>
+            </div>
+            } @else {
+            <div class="date-fields">
+                <div class="form-field">
+                    <label for="closureStartDate">Date de début</label>
+                    <input id="closureStartDate" type="date" formControlName="startDate" [min]="minDate">
+                    @if (form.controls.startDate.touched && form.controls.startDate.hasError('required')) {
+                    <small class="field-error">Veuillez choisir une date de début.</small>
+                    }
+                    @if (form.controls.startDate.touched && form.controls.startDate.hasError('dateInPast')) {
+                    <small class="field-error">Choisissez une date future.</small>
+                    }
+                </div>
+
+                <div class="form-field">
+                    <label for="closureEndDate">Date de fin incluse</label>
+                    <input id="closureEndDate" type="date" formControlName="endDate" [min]="endDateMin">
+                    @if (form.controls.endDate.touched && form.controls.endDate.hasError('required')) {
+                    <small class="field-error">Veuillez choisir une date de fin.</small>
+                    }
+                    @if (form.controls.endDate.touched && form.controls.endDate.hasError('dateInPast')) {
+                    <small class="field-error">Choisissez une date future.</small>
+                    }
+                    @if (form.hasError('invalidDateRange') && form.controls.endDate.touched) {
+                    <small class="field-error">La date de fin doit être égale ou postérieure à la date de début.</small>
+                    }
+                </div>
+            </div>
+            }
+
+            <p class="date-hint">
+                La journée de fin est incluse dans la période sélectionnée.
+            </p>
+        </section>
+
+        <section class="form-step reason-step">
+            <div class="step-heading">
+                <span class="step-number">03</span>
+                <div>
+                    <h2>Motif <span class="optional">(facultatif)</span></h2>
+                    <p>Ajoutez une note pour retrouver facilement la raison.</p>
+                </div>
+            </div>
+
+            <div class="form-field">
+                <label for="closureReason">Motif</label>
+                <textarea id="closureReason" formControlName="reason" maxlength="300" rows="3"
+                    placeholder="Ex. Congés, travaux, jour férié..."></textarea>
+                <div class="textarea-footer">
+                    @if (form.controls.reason.hasError('maxlength')) {
+                    <small class="field-error">Le motif ne peut pas dépasser 300 caractères.</small>
+                    } @else {
+                    <small>Facultatif</small>
+                    }
+                    <small>{{ form.controls.reason.value.length }}/300</small>
+                </div>
+            </div>
+        </section>
+
+        <footer class="form-footer">
+            <span class="footer-note">Les rendez-vous existants ne sont pas modifiés.</span>
+            <button type="submit" class="btn-primary" [disabled]="isSubmitting">
+                @if (isSubmitting) {
+                <span class="spinner" aria-hidden="true"></span>
+                Enregistrement...
+                } @else {
+                <span aria-hidden="true">＋</span>
+                Enregistrer
+                }
+            </button>
+        </footer>
+    </form>
+
+    <div class="records-heading">
+        <div>
+            <span class="eyebrow">PLANNING</span>
+            <h2>Fermetures et absences enregistrées</h2>
+        </div>
+        @if (!isLoading) {
+        <button type="button" class="refresh-button" aria-label="Actualiser la liste" (click)="loadRecords()">
+            ↻ Actualiser
+        </button>
+        }
+    </div>
+
+    @if (loadErrorMessage) {
+    <div class="alert alert-error" role="alert">
+        <span>{{ loadErrorMessage }}</span>
+        <button type="button" class="retry-button" (click)="loadRecords()">Réessayer</button>
+    </div>
+    }
+
+    <div class="records-grid">
+        <section class="records-section">
+            <header class="records-section-header">
+                <div class="section-icon salon-icon" aria-hidden="true">⌂</div>
+                <div>
+                    <h3>Fermetures du salon</h3>
+                    <p>Indisponible pour toute l’équipe</p>
+                </div>
+                <span class="record-count">{{ salonClosures.length }}</span>
+            </header>
+
+            @if (isLoading) {
+            <div class="records-loading"><span class="spinner"></span> Chargement...</div>
+            } @else if (salonClosures.length === 0) {
+            <div class="empty-records">
+                <span class="empty-record-icon" aria-hidden="true">⌂</span>
+                <strong>Aucune fermeture prévue</strong>
+                <span>Les fermetures du salon apparaîtront ici.</span>
+            </div>
+            } @else {
+            <div class="record-list">
+                @for (closure of salonClosures; track closure.id) {
+                <article class="record-card">
+                    <div class="record-main">
+                        <span class="record-type salon-type">Tout le salon</span>
+                        <strong class="record-date">
+                            {{ formatDateRange(closure.startDateTime, closure.endDateTime) }}
+                        </strong>
+                        @if (closure.reason) {
+                        <p class="record-reason">{{ closure.reason }}</p>
+                        }
+                    </div>
+                    <button type="button" class="delete-record-button" title="Supprimer la fermeture"
+                        aria-label="Supprimer la fermeture du salon"
+                        (click)="requestDeleteSalonClosure(closure)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 5v5m4-5v5" />
+                        </svg>
+                    </button>
+                </article>
+                }
+            </div>
+            }
+        </section>
+
+        <section class="records-section">
+            <header class="records-section-header">
+                <div class="section-icon employee-icon" aria-hidden="true">♙</div>
+                <div>
+                    <h3>Absences des employés</h3>
+                    <p>Seul l’employé concerné est indisponible</p>
+                </div>
+                <span class="record-count">{{ employeeTimeOffs.length }}</span>
+            </header>
+
+            @if (isLoading) {
+            <div class="records-loading"><span class="spinner"></span> Chargement...</div>
+            } @else if (employeeTimeOffs.length === 0) {
+            <div class="empty-records">
+                <span class="empty-record-icon" aria-hidden="true">♙</span>
+                <strong>Aucune absence prévue</strong>
+                <span>Les absences individuelles apparaîtront ici.</span>
+            </div>
+            } @else {
+            <div class="record-list">
+                @for (timeOff of employeeTimeOffs; track timeOff.id) {
+                <article class="record-card">
+                    <div class="record-main">
+                        <span class="record-type employee-type">Absence d’un employé</span>
+                        <strong class="record-employee">{{ timeOff.employeeName }}</strong>
+                        <span class="record-date">
+                            {{ formatDateRange(timeOff.startDateTime, timeOff.endDateTime) }}
+                        </span>
+                        @if (timeOff.reason) {
+                        <p class="record-reason">{{ timeOff.reason }}</p>
+                        }
+                    </div>
+                    <button type="button" class="delete-record-button" title="Supprimer l’absence"
+                        [attr.aria-label]="'Supprimer l’absence de ' + timeOff.employeeName"
+                        (click)="requestDeleteEmployeeTimeOff(timeOff)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 5v5m4-5v5" />
+                        </svg>
+                    </button>
+                </article>
+                }
+            </div>
+            }
+        </section>
+    </div>
+</section>
+
+@if (pendingDeletion) {
+<div class="modal-backdrop" (click)="closeDeleteConfirmation()">
+    <section class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delete-title"
+        (click)="$event.stopPropagation()">
+        <header class="confirm-modal-header">
+            <span class="confirm-icon" aria-hidden="true">!</span>
+            <div>
+                <h2 id="delete-title">{{ pendingDeletionTitle }}</h2>
+                <p>{{ pendingDeletionDescription }}</p>
+            </div>
+        </header>
+
+        @if (deleteErrorMessage) {
+        <div class="alert alert-error" role="alert">{{ deleteErrorMessage }}</div>
+        }
+
+        <p class="confirm-copy">Cette action supprimera uniquement cet enregistrement. Les rendez-vous existants ne seront pas modifiés.</p>
+
+        <footer class="modal-actions">
+            <button type="button" class="btn-secondary" [disabled]="isDeleting"
+                (click)="closeDeleteConfirmation()">Annuler</button>
+            <button type="button" class="btn-danger" [disabled]="isDeleting" (click)="confirmDelete()">
+                {{ isDeleting ? 'Suppression...' : 'Confirmer la suppression' }}
+            </button>
+        </footer>
+    </section>
+</div>
+}

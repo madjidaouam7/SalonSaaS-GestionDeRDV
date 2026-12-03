@@ -1,0 +1,24 @@
+<div class="setup-page">
+  <header class="setup-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">S</div>
+      <div class="brand-copy">
+        <strong>SalonSaaS</strong>
+        <span>Configuration de votre salon</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="setup-main">
+    <section class="page-intro">
+      <p class="eyebrow">ASSISTANT DE CONFIGURATION</p>
+      <h1>Préparez votre salon à accueillir ses clients</h1>
+      <p>
+        Configurez votre espace à votre rythme. Votre progression est conservée
+        au fur et à mesure.
+      </p>
+    </section>
+
+    <app-setup-assistant (deferred)="onSetupDeferred()" />
+  </main>
+</div>

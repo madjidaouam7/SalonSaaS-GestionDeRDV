@@ -1,0 +1,67 @@
+<section class="category-form">
+  <div class="form-heading">
+    <div>
+      <h2>{{ category() ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}</h2>
+      <p>Renseignez le nom et l’ordre d’affichage.</p>
+    </div>
+    <button
+      class="close-button"
+      type="button"
+      aria-label="Fermer le formulaire"
+      [disabled]="isSaving()"
+      (click)="cancelled.emit()">
+      ×
+    </button>
+  </div>
+
+  <form
+    [formGroup]="categoryForm"
+    (ngSubmit)="save()"
+    (input)="clearMessages()">
+    <div class="form-group">
+      <label for="category-name">Nom <span aria-hidden="true">*</span></label>
+      <input
+        id="category-name"
+        type="text"
+        formControlName="name"
+        maxlength="100"
+        autocomplete="off">
+      @if (categoryForm.controls.name.touched && categoryForm.controls.name.hasError('required')) {
+        <small>Le nom de la catégorie est obligatoire.</small>
+      } @else if (categoryForm.controls.name.touched && categoryForm.controls.name.hasError('maxlength')) {
+        <small>Le nom ne peut pas dépasser 100 caractères.</small>
+      }
+    </div>
+
+    <div class="form-group">
+      <label for="category-display-order">Ordre d’affichage <span aria-hidden="true">*</span></label>
+      <input
+        id="category-display-order"
+        type="number"
+        formControlName="displayOrder"
+        min="0"
+        step="1">
+      @if (categoryForm.controls.displayOrder.touched && categoryForm.controls.displayOrder.hasError('required')) {
+        <small>L’ordre d’affichage est obligatoire.</small>
+      } @else if (categoryForm.controls.displayOrder.touched && categoryForm.controls.displayOrder.hasError('min')) {
+        <small>L’ordre d’affichage doit être supérieur ou égal à 0.</small>
+      } @else if (categoryForm.controls.displayOrder.touched && categoryForm.controls.displayOrder.hasError('pattern')) {
+        <small>L’ordre d’affichage doit être un nombre entier.</small>
+      }
+    </div>
+
+    @if (errorMessage()) {
+      <p class="feedback error-message" role="alert">{{ errorMessage() }}</p>
+    }
+    @if (successMessage()) {
+      <p class="feedback success-message" role="status">{{ successMessage() }}</p>
+    }
+
+    <button
+      class="save-button"
+      type="submit"
+      [disabled]="isSaving() || (successMessage() && !categoryForm.dirty)">
+      {{ isSaving() ? 'Enregistrement...' : category() ? 'Enregistrer les modifications' : 'Créer la catégorie' }}
+    </button>
+  </form>
+</section>

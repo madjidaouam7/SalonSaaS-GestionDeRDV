@@ -1,0 +1,450 @@
+
+<section class="working-hours-page">
+    <header class="page-header">
+        <div>
+            <span class="eyebrow">GESTION DU SALON</span>
+            <h1>Horaires du salon</h1>
+            <p>Définissez les jours et les heures d’ouverture de votre salon.</p>
+        </div>
+
+        <button type="button" class="btn btn-primary" (click)="openCreateModal()">
+            <span class="plus-icon">+</span>
+            Ajouter des horaires
+        </button>
+    </header>
+
+    @if (successMessage) {
+        <div class="alert alert-success" role="status">
+            <span>{{ successMessage }}</span>
+            <button
+                type="button"
+                class="alert-close"
+                aria-label="Fermer la notification"
+                title="Fermer"
+                (click)="dismissSuccessMessage()">
+                ×
+            </button>
+        </div>
+    }
+
+    @if (errorMessage) {
+        <div class="alert alert-error" role="alert">
+            {{ errorMessage }}
+        </div>
+    }
+
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-icon open-icon">◷</div>
+            <div>
+                <span class="summary-label">Jours ouverts</span>
+                <strong>{{ openDaysCount }}</strong>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon closed-icon">◷</div>
+            <div>
+                <span class="summary-label">Jours fermés</span>
+                <strong>{{ closedDaysCount }}</strong>
+            </div>
+        </div>
+    </div>
+
+    @if (isLoading) {
+        <div class="loading-state">
+            <span class="spinner"></span>
+            <p>Chargement des horaires...</p>
+        </div>
+    } @else {
+        <div class="working-hours-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Planning hebdomadaire</h2>
+                    <p>Les horaires habituels de votre salon.</p>
+                </div>
+            </div>
+
+            <div class="days-list">
+                @for (day of weekDays; track day.value) {
+                    @if (getWorkingPeriod(day.value); as period) {
+                        <article class="day-card">
+                            <div class="day-main">
+                                <div class="day-icon open-icon">◷</div>
+
+                                <div class="day-info">
+                                    <h3>{{ day.label }}</h3>
+                                    <span class="status-badge active">Ouvert</span>
+                                </div>
+                            </div>
+
+                            <div class="day-hours">
+                                <span class="time-value">
+                                    {{ formatTime(period.startTime) }}
+                                </span>
+                                <span class="time-separator">–</span>
+                                <span class="time-value">
+                                    {{ formatTime(period.endTime) }}
+                                </span>
+                            </div>
+
+                            <div class="day-actions">
+                                <button
+                                    type="button"
+                                    class="icon-action edit-action"
+                                    title="Modifier les horaires"
+                                    aria-label="Modifier les horaires"
+                                    (click)="openEditModal(period)">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M12 20h9" />
+                                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                                    </svg>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="icon-action delete-action"
+                                    title="Fermer ce jour"
+                                    aria-label="Fermer ce jour"
+                                    (click)="openDeleteModal(period)">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M3 6h18" />
+                                        <path d="M8 6V4h8v2" />
+                                        <path d="m19 6-1 14H6L5 6" />
+                                        <path d="M10 11v5M14 11v5" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </article>
+                    } @else {
+                        <article class="day-card closed-day">
+                            <div class="day-main">
+                                <div class="day-icon closed-icon">◷</div>
+
+                                <div class="day-info">
+                                    <h3>{{ day.label }}</h3>
+                                    <span class="status-badge inactive">Fermé</span>
+                                </div>
+                            </div>
+
+                            <div class="day-hours closed-label">
+                                Fermé toute la journée
+                            </div>
+
+                            <div class="day-actions">
+                                <button
+                                    type="button"
+                                    class="btn btn-secondary day-add-button"
+                                    (click)="openCreateModal(day.value)">
+                                    + Définir les horaires
+                                </button>
+                            </div>
+                        </article>
+                    }
+                }
+            </div>
+        </div>
+    }
+</section>
+
+@if (isFormModalOpen) {
+    <div class="modal-backdrop" (click)="closeFormModal()">
+        <section
+            class="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="working-hours-modal-title"
+            (click)="$event.stopPropagation()">
+
+            <header class="modal-header">
+                <div>
+                    <span class="eyebrow">PLANNING DU SALON</span>
+                    <h2 id="working-hours-modal-title">
+                        {{ editingPeriod ? 'Modifier les horaires' : 'Ajouter des horaires' }}
+                    </h2>
+                </div>
+
+                <button
+                    type="button"
+                    class="close-button"
+                    aria-label="Fermer"
+                    [disabled]="isSaving"
+                    (click)="closeFormModal()">
+                    ×
+                </button>
+            </header>
+
+            @if (modalError) {
+                <div class="alert alert-error" role="alert">
+                    {{ modalError }}
+                </div>
+            }
+
+            <form [formGroup]="workingHoursForm" (ngSubmit)="saveWorkingHours()">
+                @if (!editingPeriod) {
+                    <div class="form-field">
+                        <label>Jours d’ouverture *</label>
+                        <p class="field-hint">
+                            Sélectionnez un ou plusieurs jours ayant les mêmes horaires.
+                        </p>
+
+                        <div class="days-selector">
+                            @for (day of weekDays; track day.value) {
+                                <button
+                                    type="button"
+                                    class="day-option"
+                                    [class.selected]="isDaySelected(day.value)"
+                                    [class.disabled-day]="isDayOpen(day.value)"
+                                    [disabled]="isDayOpen(day.value) || isSaving"
+                                    (click)="toggleDaySelection(day.value)">
+
+                                    <span class="day-checkbox">
+                                        @if (isDaySelected(day.value)) {
+                                            ✓
+                                        }
+                                    </span>
+
+                                    <span>{{ day.label }}</span>
+
+                                    @if (isDayOpen(day.value)) {
+                                        <small>Déjà configuré</small>
+                                    }
+                                </button>
+                            }
+                        </div>
+
+                        @if (selectedDays.length === 0) {
+                            <small class="field-error">
+                                Sélectionnez au moins un jour.
+                            </small>
+                        }
+                    </div>
+                } @else {
+                    <div class="selected-day-info">
+                        <span class="selected-day-icon">◷</span>
+                        <div>
+                            <span class="field-hint">Jour concerné</span>
+                            <strong>{{ getDayName(editingPeriod!.dayOfWeek) }}</strong>
+                        </div>
+                    </div>
+                }
+
+                <div class="form-row">
+                    <!-- Heure d'ouverture -->
+                    <div class="form-field">
+                        <label>Heure d’ouverture *</label>
+
+                        <div class="time-select">
+                            <button
+                                type="button"
+                                class="time-select-trigger"
+                                [class.open]="isStartTimeDropdownOpen"
+                                [attr.aria-expanded]="isStartTimeDropdownOpen"
+                                aria-haspopup="listbox"
+                                [disabled]="isSaving"
+                                (click)="toggleTimeDropdown('start')">
+
+                                <span>
+                                    {{ workingHoursForm.controls.startTime.value }}
+                                </span>
+
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    [class.rotated]="isStartTimeDropdownOpen"
+                                    aria-hidden="true">
+                                    <path d="m6 9 6 6 6-6" />
+                                </svg>
+                            </button>
+
+                            @if (isStartTimeDropdownOpen) {
+                                <div class="time-options" role="listbox">
+                                    @for (time of timeOptions; track time) {
+                                        <button
+                                            type="button"
+                                            class="time-option"
+                                            [class.selected]="workingHoursForm.controls.startTime.value === time"
+                                            [attr.aria-selected]="workingHoursForm.controls.startTime.value === time"
+                                            role="option"
+                                            (click)="selectTime('startTime', time)">
+
+                                            <span>{{ time }}</span>
+
+                                            @if (workingHoursForm.controls.startTime.value === time) {
+                                                <span class="time-check">✓</span>
+                                            }
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        @if (
+                            workingHoursForm.controls.startTime.touched &&
+                            workingHoursForm.controls.startTime.hasError('required')
+                        ) {
+                            <small class="field-error">
+                                L’heure d’ouverture est obligatoire.
+                            </small>
+                        }
+                    </div>
+
+                    <!-- Heure de fermeture -->
+                    <div class="form-field">
+                        <label>Heure de fermeture *</label>
+
+                        <div class="time-select">
+                            <button
+                                type="button"
+                                class="time-select-trigger"
+                                [class.open]="isEndTimeDropdownOpen"
+                                [attr.aria-expanded]="isEndTimeDropdownOpen"
+                                aria-haspopup="listbox"
+                                [disabled]="isSaving"
+                                (click)="toggleTimeDropdown('end')">
+
+                                <span>
+                                    {{ workingHoursForm.controls.endTime.value }}
+                                </span>
+
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    [class.rotated]="isEndTimeDropdownOpen"
+                                    aria-hidden="true">
+                                    <path d="m6 9 6 6 6-6" />
+                                </svg>
+                            </button>
+
+                            @if (isEndTimeDropdownOpen) {
+                                <div class="time-options" role="listbox">
+                                    @for (time of timeOptions; track time) {
+                                        <button
+                                            type="button"
+                                            class="time-option"
+                                            [class.selected]="workingHoursForm.controls.endTime.value === time"
+                                            [attr.aria-selected]="workingHoursForm.controls.endTime.value === time"
+                                            role="option"
+                                            (click)="selectTime('endTime', time)">
+
+                                            <span>{{ time }}</span>
+
+                                            @if (workingHoursForm.controls.endTime.value === time) {
+                                                <span class="time-check">✓</span>
+                                            }
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        @if (
+                            workingHoursForm.controls.endTime.touched &&
+                            workingHoursForm.controls.endTime.hasError('required')
+                        ) {
+                            <small class="field-error">
+                                L’heure de fermeture est obligatoire.
+                            </small>
+                        }
+                    </div>
+                </div>
+
+                <div class="time-hint">
+                    <span>ⓘ</span>
+                    L’heure de fermeture doit être postérieure à l’heure d’ouverture.
+                </div>
+
+                <footer class="modal-actions">
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        [disabled]="isSaving"
+                        (click)="closeFormModal()">
+                        Annuler
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                        [disabled]="isSaving">
+                        {{
+                            isSaving
+                                ? 'Enregistrement...'
+                                : (editingPeriod ? 'Enregistrer' : 'Ajouter les horaires')
+                        }}
+                    </button>
+                </footer>
+            </form>
+        </section>
+    </div>
+}
+
+@if (isDeleteModalOpen && periodToDelete) {
+    <div class="modal-backdrop" (click)="closeDeleteModal()">
+        <section
+            class="modal delete-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-hours-modal-title"
+            (click)="$event.stopPropagation()">
+
+            <header class="modal-header">
+                <div>
+                    <span class="eyebrow">CONFIRMATION</span>
+                    <h2 id="delete-hours-modal-title">Fermer ce jour</h2>
+                </div>
+
+                <button
+                    type="button"
+                    class="close-button"
+                    aria-label="Fermer"
+                    [disabled]="isDeleting"
+                    (click)="closeDeleteModal()">
+                    ×
+                </button>
+            </header>
+
+            @if (modalError) {
+                <div class="alert alert-error" role="alert">
+                    {{ modalError }}
+                </div>
+            }
+
+            <p>
+                Voulez-vous vraiment fermer le salon le
+                <strong>{{ getDayName(periodToDelete.dayOfWeek) }}</strong> ?
+            </p>
+
+            <p class="delete-warning">
+                L’horaire de cette journée sera supprimé. Vous pourrez le rétablir
+                à tout moment en définissant de nouveaux horaires.
+            </p>
+
+            <footer class="modal-actions">
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    [disabled]="isDeleting"
+                    (click)="closeDeleteModal()">
+                    Annuler
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-danger"
+                    [disabled]="isDeleting"
+                    (click)="confirmDelete()">
+                    {{ isDeleting ? 'Suppression...' : 'Confirmer la fermeture' }}
+                </button>
+            </footer>
+        </section>
+    </div>
+}
