@@ -1,6 +1,7 @@
 using MediatR;
 using SalonSaaS.Application.Common.Interfaces;
 using SalonSaaS.Application.Common.Exceptions;
+using SalonSaaS.Domain;
 
 namespace SalonSaaS.Application.Features.SalonClosures.Queries.GetById;
 
@@ -35,6 +36,6 @@ public class GetSalonClosureByIdQueryHandler : IRequestHandler<GetSalonClosureBy
             closure.StartDateTime,
             closure.EndDateTime,
             closure.Reason,
-            closure.CreatedAt);
+            SalonTimeZone.AsUtc(closure.CreatedAt));
     }
 }

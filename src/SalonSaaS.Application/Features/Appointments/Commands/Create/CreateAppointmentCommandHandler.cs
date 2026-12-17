@@ -1,6 +1,7 @@
 using MediatR;
 using SalonSaaS.Application.Common.Exceptions;
 using SalonSaaS.Application.Common.Interfaces;
+using SalonSaaS.Domain;
 using SalonSaaS.Domain.Entities;
 using SalonSaaS.Domain.Enums;
 
@@ -20,8 +21,6 @@ public sealed class CreateAppointmentCommandHandler : IRequestHandler<CreateAppo
     private readonly IAppointmentRepository _appointmentRepository;
     private readonly ICustomerRepository _customerRepository;
     private readonly IUnitOfWork _unitOfWork;
-
-    private static readonly TimeZoneInfo AlgeriaTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Africa/Algiers");
 
     public CreateAppointmentCommandHandler(ISalonContextService salonContextService, ICurrentUserService currentUserService, IEmployeeRepository employeeRepository, IServiceRepository serviceRepository, IEmployeeServiceRepository employeeServiceRepository, ISalonWorkingPeriodRepository salonWorkingPeriodRepository, IEmployeeWorkingPeriodRepository employeeWorkingPeriodRepository, ISalonClosureRepository salonClosureRepository, IEmployeeTimeOffRepository employeeTimeOffRepository, IAppointmentRepository appointmentRepository, ICustomerRepository customerRepository, IUnitOfWork unitOfWork)
     {
@@ -82,10 +81,13 @@ public sealed class CreateAppointmentCommandHandler : IRequestHandler<CreateAppo
 
         var totalDuration = services.Sum(x => x.DurationMinutes);
 
-        var localStartAt = DateTime.SpecifyKind(request.StartAt, DateTimeKind.Unspecified);
-        var localEndAt = localStartAt.AddMinutes(totalDuration);
-
-        var nowInAlgeria = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, AlgeriaTimeZone);
+        var utcStartAt = SalonTimeZone.ToUtc(request.StartAt);
+        var localStartAt = request.StartAt.Kind == DateTimeKind.Unspecified
+            ? request.StartAt
+            : SalonTimeZone.ToSalonTime(utcStartAt);
+        var utcEndAt = utcStartAt.AddMinutes(totalDuration);
+        var localEndAt = SalonTimeZone.ToSalonTime(utcEndAt);
+        var nowInAlgeria = SalonTimeZone.Now;
 
         if (localStartAt < nowInAlgeria.AddMinutes(30))
             throw new ConflictException("Le rendez-vous doit être réservé au moins 30 minutes à l'avance.");
@@ -93,14 +95,14 @@ public sealed class CreateAppointmentCommandHandler : IRequestHandler<CreateAppo
         if (localStartAt > nowInAlgeria.AddMonths(1))
             throw new ConflictException("Les réservations sont limitées à un mois à l'avance.");
 
-        var utcStartAt = TimeZoneInfo.ConvertTimeToUtc(localStartAt, AlgeriaTimeZone);
-        var utcEndAt = utcStartAt.AddMinutes(totalDuration);
-
         var salonPeriods = await _salonWorkingPeriodRepository.GetAllAsync(salon.Id, cancellationToken);
 
         var dayOfWeek = localStartAt.DayOfWeek;
         var startTime = TimeOnly.FromDateTime(localStartAt);
         var endTime = TimeOnly.FromDateTime(localEndAt);
+
+        if (localEndAt.Date != localStartAt.Date)
+            throw new ConflictException("Le créneau sélectionné se situe en dehors des horaires d'ouverture du salon.");
 
         if (employee.IsDayOff(dayOfWeek))
             throw new ConflictException("L'employé ne travaille pas ce jour-là.");
@@ -187,8 +189,8 @@ public sealed class CreateAppointmentCommandHandler : IRequestHandler<CreateAppo
             employeeName,
             customerName,
             customer.PhoneNumber,
-            appointment.StartAt,
-            appointment.EndAt,
+            SalonTimeZone.AsUtc(appointment.StartAt),
+            SalonTimeZone.AsUtc(appointment.EndAt),
             appointment.TotalPrice,
             appointment.TotalDurationMinutes,
             appointment.Status.ToString());

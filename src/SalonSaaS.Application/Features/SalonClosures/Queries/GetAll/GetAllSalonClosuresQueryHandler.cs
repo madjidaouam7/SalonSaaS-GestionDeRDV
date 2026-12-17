@@ -1,5 +1,6 @@
 using MediatR;
 using SalonSaaS.Application.Common.Interfaces;
+using SalonSaaS.Domain;
 
 namespace SalonSaaS.Application.Features.SalonClosures.Queries.GetAll;
 
@@ -28,7 +29,7 @@ public class GetAllSalonClosuresQueryHandler : IRequestHandler<GetAllSalonClosur
             x.StartDateTime,
             x.EndDateTime,
             x.Reason,
-            x.CreatedAt
+            SalonTimeZone.AsUtc(x.CreatedAt)
         )).ToList();
 
         return new GetAllSalonClosuresResponse(result);

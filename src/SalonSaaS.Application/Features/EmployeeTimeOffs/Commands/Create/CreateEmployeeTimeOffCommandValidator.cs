@@ -1,4 +1,5 @@
 using FluentValidation;
+using SalonSaaS.Domain;
 
 namespace SalonSaaS.Application.Features.EmployeeTimeOffs.Commands.Create;
 
@@ -13,7 +14,7 @@ public class CreateEmployeeTimeOffCommandValidator : AbstractValidator<CreateEmp
         RuleFor(x => x.StartDateTime)
             .NotEmpty()
             .WithMessage("La date de début est obligatoire.")
-            .Must(startDateTime => startDateTime >= DateTime.Now)
+            .Must(startDateTime => startDateTime >= SalonTimeZone.Now)
             .WithMessage("La date de début ne peut pas être dans le passé.");
 
         RuleFor(x => x.EndDateTime)

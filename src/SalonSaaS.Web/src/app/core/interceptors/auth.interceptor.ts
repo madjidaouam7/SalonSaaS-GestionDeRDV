@@ -4,7 +4,7 @@ import {
   HttpInterceptorFn
 } from '@angular/common/http';
 
-import { inject } from '@angular/core';
+import { inject, isDevMode } from '@angular/core';
 
 import {
   BehaviorSubject,
@@ -17,6 +17,8 @@ import {
 } from 'rxjs';
 
 import { AuthService } from '../../features/auth/services/auth.service';
+
+const API_BASE_URL = 'https://salonsaas-api.onrender.com';
 
 const REFRESH_RETRIED = new HttpContextToken<boolean>(() => false);
 
@@ -35,24 +37,29 @@ const excludedEndpoints = [
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
 
+  const apiReq =
+    !isDevMode() && req.url.startsWith('/api/')
+      ? req.clone({ url: `${API_BASE_URL}${req.url}` })
+      : req;
+
   const isExcludedEndpoint = excludedEndpoints.some(endpoint =>
-    req.url.includes(endpoint)
+    apiReq.url.includes(endpoint)
   );
 
   const accessToken = authService.getAccessToken();
 
   const authReq =
     accessToken && !isExcludedEndpoint
-      ? req.clone({
+      ? apiReq.clone({
         setHeaders: {
           Authorization: `Bearer ${accessToken}`
         }
       })
-      : req;
+      : apiReq;
 
   const retryWithToken = (token: string) => {
-    const retryReq = req.clone({
-      context: req.context.set(REFRESH_RETRIED, true),
+    const retryReq = apiReq.clone({
+      context: apiReq.context.set(REFRESH_RETRIED, true),
       setHeaders: {
         Authorization: `Bearer ${token}`
       }
@@ -60,8 +67,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
     return next(retryReq).pipe(
       catchError(retryError => {
-        if (retryError instanceof HttpErrorResponse &&
-          retryError.status === 401) {
+        if (
+          retryError instanceof HttpErrorResponse &&
+          retryError.status === 401
+        ) {
           authService.clearSession();
         }
 
@@ -76,7 +85,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
-      if (req.context.get(REFRESH_RETRIED)) {
+      if (apiReq.context.get(REFRESH_RETRIED)) {
         authService.clearSession();
         return throwError(() => error);
       }

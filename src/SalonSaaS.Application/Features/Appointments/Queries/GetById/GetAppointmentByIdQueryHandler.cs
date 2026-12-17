@@ -2,6 +2,7 @@ using MediatR;
 using SalonSaaS.Application.Common.Exceptions;
 using SalonSaaS.Application.Common.Interfaces;
 using SalonSaaS.Application.Features.Appointments.Queries.GetAll;
+using SalonSaaS.Domain;
 
 namespace SalonSaaS.Application.Features.Appointments.Queries.GetById;
 
@@ -35,12 +36,14 @@ public sealed class GetAppointmentByIdQueryHandler : IRequestHandler<GetAppointm
             appointment.CustomerPhoneNumber,
             appointment.EmployeeId,
             appointment.EmployeeName,
-            appointment.StartAt,
-            appointment.EndAt,
+            SalonTimeZone.AsUtc(appointment.StartAt),
+            SalonTimeZone.AsUtc(appointment.EndAt),
             appointment.Status,
             appointment.InternalNote,
             appointment.CancellationReason,
-            appointment.CancelledAt,
+            appointment.CancelledAt.HasValue
+                ? SalonTimeZone.AsUtc(appointment.CancelledAt.Value)
+                : null,
             appointment.TotalPrice,
             appointment.TotalDurationMinutes,
             appointment.Items.Select(item => new AppointmentItemResponse(

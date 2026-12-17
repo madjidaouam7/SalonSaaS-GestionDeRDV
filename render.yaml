@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: salonsaas-api
+    runtime: docker
+    dockerfilePath: ./src/SalonSaaS.Api/Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Jwt__Secret
+        sync: false
+      - key: Jwt__Issuer
+        value: SalonSaaS.Api
+      - key: Jwt__Audience
+        value: SalonSaaS.Client
+      - key: ConnectionStrings__DefaultConnection
+        value: Data Source=/tmp/salonsaas.db
+
+  - type: web
+    name: salonsaas-web
+    runtime: static
+    buildCommand: cd src/SalonSaaS.Web && npm ci && npm run build -- --configuration production
+    staticPublishPath: ./src/SalonSaaS.Web/dist/SalonSaaS.Web/browser
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

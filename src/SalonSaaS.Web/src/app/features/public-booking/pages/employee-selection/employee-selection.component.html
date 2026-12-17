@@ -1,16 +1,34 @@
-<main class="selection-page">
-  <header class="page-topbar">
-    <button class="back-link" type="button" (click)="returnToServices()">
-      <span aria-hidden="true">←</span>
-      Retour aux prestations
-    </button>
-    <div class="step-label">
-      <span class="step-number">02</span>
-      <span>Barbier</span>
-      <span class="step-divider" aria-hidden="true"></span>
-      <span class="step-muted">Date et heure</span>
-    </div>
-  </header>
+<main class="selection-page booking-theme">
+  <app-booking-header>
+    <button
+      booking-back
+      class="booking-back"
+      type="button"
+      aria-label="Retour aux prestations"
+      (click)="returnToServices()"
+    ></button>
+  </app-booking-header>
+
+  <nav class="booking-progress" aria-label="Progression de la réservation">
+    <ol>
+      <li class="completed" aria-label="Prestations, terminée">
+        <span class="progress-indicator" aria-hidden="true">✓</span>
+        <span class="progress-label">Prestations</span>
+      </li>
+      <li class="current" aria-current="step">
+        <span class="progress-indicator">2</span>
+        <span class="progress-label">Barbier</span>
+      </li>
+      <li class="upcoming">
+        <span class="progress-indicator">3</span>
+        <span class="progress-label">Date et heure</span>
+      </li>
+      <li class="upcoming">
+        <span class="progress-indicator">4</span>
+        <span class="progress-label">Confirmation</span>
+      </li>
+    </ol>
+  </nav>
 
   <section class="page-heading">
     <span class="eyebrow">Votre réservation</span>
@@ -62,12 +80,14 @@
           [attr.aria-pressed]="selectedEmployeeId() === employee.id"
           (click)="selectEmployee(employee.id)"
         >
-          @if (employee.photoUrl) {
+          @if (employee.photoUrl && !unavailablePhotoIds().has(employee.id)) {
             <img
               class="employee-photo"
               [src]="employee.photoUrl"
               [alt]="getFullName(employee)"
               loading="lazy"
+              decoding="async"
+              (error)="markPhotoUnavailable(employee.id)"
             />
           } @else {
             <span class="employee-avatar" aria-hidden="true">

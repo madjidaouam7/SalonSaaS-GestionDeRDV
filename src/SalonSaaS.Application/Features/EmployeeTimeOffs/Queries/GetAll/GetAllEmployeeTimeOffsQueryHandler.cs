@@ -1,6 +1,7 @@
 using MediatR;
 using SalonSaaS.Application.Common.Exceptions;
 using SalonSaaS.Application.Common.Interfaces;
+using SalonSaaS.Domain;
 
 namespace SalonSaaS.Application.Features.EmployeeTimeOffs.Queries.GetEmployeeTimeOffs;
 
@@ -37,7 +38,7 @@ public class GetEmployeeTimeOffsQueryHandler : IRequestHandler<GetEmployeeTimeOf
             x.StartDateTime,
             x.EndDateTime,
             x.Reason,
-            x.CreatedAt
+            SalonTimeZone.AsUtc(x.CreatedAt)
         )).ToList();
     }
 }

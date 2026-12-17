@@ -1,6 +1,7 @@
 using MediatR;
 using SalonSaaS.Application.Common.Exceptions;
 using SalonSaaS.Application.Common.Interfaces;
+using SalonSaaS.Domain;
 
 namespace SalonSaaS.Application.Features.SalonClosures.Commands.Update;
 
@@ -43,6 +44,6 @@ public class UpdateSalonClosureCommandHandler : IRequestHandler<UpdateSalonClosu
             closure.StartDateTime,
             closure.EndDateTime,
             closure.Reason,
-            closure.CreatedAt);
+            SalonTimeZone.AsUtc(closure.CreatedAt));
     }
 }

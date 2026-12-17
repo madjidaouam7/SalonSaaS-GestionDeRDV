@@ -12,7 +12,7 @@
       <p>Inscrivez-vous pour commencer à gérer votre salon.</p>
     </div>
 
-    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" [attr.aria-busy]="isSubmitting()">
 
       <div class="form-row">
         <div class="form-group">
@@ -22,12 +22,15 @@
             type="text"
             formControlName="firstName"
             placeholder="Votre prénom"
+            required
             autocomplete="given-name"
+            [attr.aria-invalid]="registerForm.controls.firstName.touched && registerForm.controls.firstName.invalid"
+            [attr.aria-describedby]="registerForm.controls.firstName.touched && registerForm.controls.firstName.invalid ? 'first-name-error' : null"
           />
 
           @if (registerForm.controls.firstName.touched &&
                registerForm.controls.firstName.hasError('required')) {
-            <small>Veuillez saisir votre prénom.</small>
+            <small id="first-name-error" role="alert">Veuillez saisir votre prénom.</small>
           }
         </div>
 
@@ -38,12 +41,15 @@
             type="text"
             formControlName="lastName"
             placeholder="Votre nom"
+            required
             autocomplete="family-name"
+            [attr.aria-invalid]="registerForm.controls.lastName.touched && registerForm.controls.lastName.invalid"
+            [attr.aria-describedby]="registerForm.controls.lastName.touched && registerForm.controls.lastName.invalid ? 'last-name-error' : null"
           />
 
           @if (registerForm.controls.lastName.touched &&
                registerForm.controls.lastName.hasError('required')) {
-            <small>Veuillez saisir votre nom.</small>
+            <small id="last-name-error" role="alert">Veuillez saisir votre nom.</small>
           }
         </div>
       </div>
@@ -55,17 +61,20 @@
           type="email"
           formControlName="email"
           placeholder="exemple@email.com"
+          required
           autocomplete="email"
+          [attr.aria-invalid]="registerForm.controls.email.touched && registerForm.controls.email.invalid"
+          [attr.aria-describedby]="registerForm.controls.email.touched && registerForm.controls.email.invalid ? 'email-error' : null"
         />
 
         @if (registerForm.controls.email.touched &&
              registerForm.controls.email.hasError('required')) {
-          <small>Veuillez saisir votre adresse e-mail.</small>
+          <small id="email-error" role="alert">Veuillez saisir votre adresse e-mail.</small>
         }
 
         @if (registerForm.controls.email.touched &&
              registerForm.controls.email.hasError('email')) {
-          <small>Veuillez saisir une adresse e-mail valide.</small>
+          <small id="email-error" role="alert">Veuillez saisir une adresse e-mail valide.</small>
         }
       </div>
 
@@ -76,12 +85,15 @@
           type="text"
           formControlName="salonName"
           placeholder="Exemple : Salon Élégance"
+          required
           autocomplete="organization"
+          [attr.aria-invalid]="registerForm.controls.salonName.touched && registerForm.controls.salonName.invalid"
+          [attr.aria-describedby]="registerForm.controls.salonName.touched && registerForm.controls.salonName.invalid ? 'salon-name-error' : null"
         />
 
         @if (registerForm.controls.salonName.touched &&
              registerForm.controls.salonName.hasError('required')) {
-          <small>Veuillez saisir le nom de votre salon.</small>
+          <small id="salon-name-error" role="alert">Veuillez saisir le nom de votre salon.</small>
         }
       </div>
 
@@ -92,12 +104,15 @@
           type="password"
           formControlName="password"
           placeholder="Choisissez un mot de passe"
+          required
           autocomplete="new-password"
+          [attr.aria-invalid]="registerForm.controls.password.touched && registerForm.controls.password.invalid"
+          [attr.aria-describedby]="registerForm.controls.password.touched && registerForm.controls.password.invalid ? 'password-error' : null"
         />
 
         @if (registerForm.controls.password.touched &&
              registerForm.controls.password.hasError('required')) {
-          <small>Veuillez saisir un mot de passe.</small>
+          <small id="password-error" role="alert">Veuillez saisir un mot de passe.</small>
         }
       </div>
 
@@ -108,26 +123,29 @@
           type="password"
           formControlName="passwordConfirmation"
           placeholder="Saisissez à nouveau le mot de passe"
+          required
           autocomplete="new-password"
+          [attr.aria-invalid]="registerForm.controls.passwordConfirmation.touched && (registerForm.controls.passwordConfirmation.invalid || passwordsDoNotMatch())"
+          [attr.aria-describedby]="registerForm.controls.passwordConfirmation.touched && (registerForm.controls.passwordConfirmation.invalid || passwordsDoNotMatch()) ? 'password-confirmation-error' : null"
         />
 
         @if (registerForm.controls.passwordConfirmation.touched &&
              registerForm.controls.passwordConfirmation.hasError('required')) {
-          <small>Veuillez confirmer votre mot de passe.</small>
+          <small id="password-confirmation-error" role="alert">Veuillez confirmer votre mot de passe.</small>
         }
 
         @if (passwordsDoNotMatch()) {
-          <small>Les deux mots de passe ne correspondent pas.</small>
+          <small id="password-confirmation-error" role="alert">Les deux mots de passe ne correspondent pas.</small>
         }
       </div>
 
       @if (errorMessage()) {
-        <div class="error-message">
+        <div class="error-message" role="alert">
           {{ errorMessage() }}
         </div>
       }
 
-      <button type="submit" [disabled]="isSubmitting()">
+      <button type="submit" [disabled]="isSubmitting()" [attr.aria-busy]="isSubmitting()">
         {{ isSubmitting() ? 'Création du compte...' : 'Créer mon compte' }}
       </button>
 

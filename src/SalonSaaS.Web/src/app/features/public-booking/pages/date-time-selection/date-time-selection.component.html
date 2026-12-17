@@ -1,16 +1,34 @@
-<main class="selection-page">
-  <header class="page-topbar">
-    <button class="back-link" type="button" (click)="returnToBarberSelection()">
-      <span aria-hidden="true">←</span>
-      Retour au barbier
-    </button>
-    <div class="step-label">
-      <span class="step-number">03</span>
-      <span>Date et heure</span>
-      <span class="step-divider" aria-hidden="true"></span>
-      <span class="step-muted">Coordonnées</span>
-    </div>
-  </header>
+<main class="selection-page booking-theme">
+  <app-booking-header>
+    <button
+      booking-back
+      class="booking-back"
+      type="button"
+      aria-label="Retour au barbier"
+      (click)="returnToBarberSelection()"
+    ></button>
+  </app-booking-header>
+
+  <nav class="booking-progress" aria-label="Progression de la réservation">
+    <ol>
+      <li class="completed" aria-label="Prestations, terminée">
+        <span class="progress-indicator" aria-hidden="true">✓</span>
+        <span class="progress-label">Prestations</span>
+      </li>
+      <li class="completed" aria-label="Barbier, terminée">
+        <span class="progress-indicator" aria-hidden="true">✓</span>
+        <span class="progress-label">Barbier</span>
+      </li>
+      <li class="current" aria-current="step">
+        <span class="progress-indicator">3</span>
+        <span class="progress-label">Date et heure</span>
+      </li>
+      <li class="upcoming">
+        <span class="progress-indicator">4</span>
+        <span class="progress-label">Confirmation</span>
+      </li>
+    </ol>
+  </nav>
 
   <section class="page-heading">
     <span class="eyebrow">Votre réservation</span>
@@ -90,12 +108,6 @@
         }
       </div>
 
-      <div class="calendar-legend" aria-label="Légende du calendrier">
-        <span><i class="legend-dot available-dot"></i>Disponible</span>
-        <span><i class="legend-dot selected-dot"></i>Sélectionnée</span>
-        <span><i class="legend-dot unavailable-dot"></i>Indisponible</span>
-      </div>
-
       @if (isLoadingAvailability()) {
         <p class="loading-message" role="status" aria-live="polite">
           Chargement des disponibilités…
@@ -109,7 +121,7 @@
         </div>
       } @else if (noAvailableDays()) {
         <p class="calendar-notice" role="status">
-          Aucune journée disponible sur cette période.
+          Aucun horaire de réservation sur cette période.
         </p>
       }
     </section>
@@ -130,19 +142,22 @@
           <p class="calendar-notice" role="alert">
             Les créneaux de cette date n’ont pas pu être chargés. Réessayez.
           </p>
-        } @else if (selectedAvailableSlots().length === 0) {
+        } @else if (selectedDaySlots().length === 0) {
           <p class="calendar-notice">
-            Aucun créneau disponible pour cette date. Choisissez une autre journée.
+            Aucun créneau ne peut accueillir toutes les prestations dans les horaires de cette journée.
           </p>
         } @else {
           <div class="slot-list" role="group" aria-label="Créneaux disponibles">
-            @for (slot of selectedAvailableSlots(); track slot.startAt) {
+            @for (slot of selectedDaySlots(); track slot.startAt) {
               <button
                 class="slot-button"
                 type="button"
-                [class.selected]="selectedStartAt() === slot.startAt"
-                [attr.aria-pressed]="selectedStartAt() === slot.startAt"
-                [disabled]="!slot.isAvailable"
+                [class.selected]="selectedStartAt() === slot.startAt && isSlotSelectable(slot)"
+                [class.past]="getSlotStatus(slot) === 'past'"
+                [class.unavailable]="getSlotStatus(slot) === 'unavailable'"
+                [attr.aria-label]="getSlotAriaLabel(slot)"
+                [attr.aria-pressed]="selectedStartAt() === slot.startAt && isSlotSelectable(slot)"
+                [disabled]="!isSlotSelectable(slot)"
                 (click)="selectSlot(slot)"
               >
                 {{ formatSlotTime(slot.startAt) }}

@@ -1,6 +1,7 @@
 using MediatR;
 using SalonSaaS.Application.Common.Exceptions;
 using SalonSaaS.Application.Common.Interfaces;
+using SalonSaaS.Domain;
 using SalonSaaS.Domain.Enums;
 
 namespace SalonSaaS.Application.Features.Appointments.Queries.GetAvailableSlots;
@@ -16,8 +17,6 @@ public sealed class GetAvailableAppointmentSlotsQueryHandler : IRequestHandler<G
     private readonly ISalonClosureRepository _salonClosureRepository;
     private readonly IEmployeeTimeOffRepository _employeeTimeOffRepository;
     private readonly IAppointmentRepository _appointmentRepository;
-
-    private static readonly TimeZoneInfo AlgeriaTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Africa/Algiers");
 
     public GetAvailableAppointmentSlotsQueryHandler(ISalonContextService salonContextService, IEmployeeRepository employeeRepository, IServiceRepository serviceRepository, IEmployeeServiceRepository employeeServiceRepository, ISalonWorkingPeriodRepository salonWorkingPeriodRepository, IEmployeeWorkingPeriodRepository employeeWorkingPeriodRepository, ISalonClosureRepository salonClosureRepository, IEmployeeTimeOffRepository employeeTimeOffRepository, IAppointmentRepository appointmentRepository)
     {
@@ -45,7 +44,7 @@ public sealed class GetAvailableAppointmentSlotsQueryHandler : IRequestHandler<G
         if (request.ServiceIds is null || request.ServiceIds.Count == 0)
             throw new ConflictException("Veuillez sélectionner au moins une prestation.");
 
-        var nowInAlgeria = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, AlgeriaTimeZone);
+        var nowInAlgeria = SalonTimeZone.Now;
 
         if (request.Date < DateOnly.FromDateTime(nowInAlgeria) || request.Date > DateOnly.FromDateTime(nowInAlgeria.AddMonths(1)))
             throw new ConflictException("La date sélectionnée doit être comprise entre aujourd'hui et un mois à l'avance.");
@@ -79,40 +78,38 @@ public sealed class GetAvailableAppointmentSlotsQueryHandler : IRequestHandler<G
 
         var totalDuration = services.Sum(service => service.DurationMinutes);
 
-        if (employee.IsDayOff(requestedDayOfWeek))
-            return Array.Empty<AvailableAppointmentSlotResponse>();
-
         var salonPeriods = await _salonWorkingPeriodRepository.GetAllAsync(salonId.Value, cancellationToken);
+        var salonPeriodsForDay = salonPeriods
+            .Where(period => period.DayOfWeek == requestedDayOfWeek)
+            .Select(period => (period.StartTime, period.EndTime))
+            .ToList();
+        var employeeWorkingPeriods = new List<(TimeOnly StartTime, TimeOnly EndTime)>();
 
-        var workingPeriods = new List<(TimeOnly StartTime, TimeOnly EndTime)>();
-
-        if (employee.WorkingScheduleMode == EmployeeWorkingScheduleMode.Default)
+        if (!employee.IsDayOff(requestedDayOfWeek))
         {
-            workingPeriods.AddRange(
-                salonPeriods
-                    .Where(period => period.DayOfWeek == requestedDayOfWeek)
-                    .Select(period => (period.StartTime, period.EndTime)));
-        }
-        else
-        {
-            var employeePeriods = await _employeeWorkingPeriodRepository.GetAllAsync(salonId.Value, employee.Id, cancellationToken);
-
-            foreach (var employeePeriod in employeePeriods.Where(period => period.DayOfWeek == requestedDayOfWeek))
+            if (employee.WorkingScheduleMode == EmployeeWorkingScheduleMode.Default)
             {
-                var matchingSalonPeriods = salonPeriods.Where(period => period.DayOfWeek == requestedDayOfWeek);
+                employeeWorkingPeriods.AddRange(salonPeriodsForDay);
+            }
+            else
+            {
+                var employeePeriods = await _employeeWorkingPeriodRepository.GetAllAsync(salonId.Value, employee.Id, cancellationToken);
 
-                foreach (var salonPeriod in matchingSalonPeriods)
+                foreach (var employeePeriod in employeePeriods.Where(period => period.DayOfWeek == requestedDayOfWeek))
                 {
-                    var startTime = employeePeriod.StartTime > salonPeriod.StartTime
-                        ? employeePeriod.StartTime
-                        : salonPeriod.StartTime;
+                    foreach (var salonPeriod in salonPeriodsForDay)
+                    {
+                        var startTime = employeePeriod.StartTime > salonPeriod.StartTime
+                            ? employeePeriod.StartTime
+                            : salonPeriod.StartTime;
 
-                    var endTime = employeePeriod.EndTime < salonPeriod.EndTime
-                        ? employeePeriod.EndTime
-                        : salonPeriod.EndTime;
+                        var endTime = employeePeriod.EndTime < salonPeriod.EndTime
+                            ? employeePeriod.EndTime
+                            : salonPeriod.EndTime;
 
-                    if (startTime < endTime)
-                        workingPeriods.Add((startTime, endTime));
+                        if (startTime < endTime)
+                            employeeWorkingPeriods.Add((startTime, endTime));
+                    }
                 }
             }
         }
@@ -124,19 +121,33 @@ public sealed class GetAvailableAppointmentSlotsQueryHandler : IRequestHandler<G
 
         var slots = new List<AvailableAppointmentSlotResponse>();
 
-        foreach (var period in workingPeriods)
+        foreach (var period in salonPeriodsForDay)
         {
             var slotStartTime = period.StartTime;
 
-            while (slotStartTime.AddMinutes(totalDuration) <= period.EndTime)
+            while (slotStartTime < period.EndTime)
             {
                 var localStartAt = localDate.Add(slotStartTime.ToTimeSpan());
-                var localEndAt = localStartAt.AddMinutes(totalDuration);
-
-                if (localStartAt >= nowInAlgeria.AddMinutes(30) && localStartAt <= nowInAlgeria.AddMonths(1))
+                if (SalonTimeZone.Zone.IsInvalidTime(localStartAt))
                 {
-                    var utcStartAt = TimeZoneInfo.ConvertTimeToUtc(localStartAt, AlgeriaTimeZone);
+                    slotStartTime = slotStartTime.AddMinutes(30);
+                    continue;
+                }
+
+                var fitsSalonPeriod = false;
+                var fitsEmployeePeriod = false;
+
+                if (localStartAt <= nowInAlgeria.AddMonths(1))
+                {
+                    var utcStartAt = SalonTimeZone.ToUtc(localStartAt);
                     var utcEndAt = utcStartAt.AddMinutes(totalDuration);
+                    var localEndAt = SalonTimeZone.ToSalonTime(utcEndAt);
+                    var endTime = TimeOnly.FromDateTime(localEndAt);
+                    fitsSalonPeriod = localEndAt.Date == localStartAt.Date && endTime <= period.EndTime;
+                    fitsEmployeePeriod = employeeWorkingPeriods.Any(workingPeriod =>
+                        slotStartTime >= workingPeriod.StartTime &&
+                        endTime <= workingPeriod.EndTime);
+                    var isWithinBookingWindow = localStartAt >= nowInAlgeria.AddMinutes(30);
 
                     var isSalonClosed = closures.Any(closure =>
                         closure.StartDateTime < localEndAt &&
@@ -146,15 +157,28 @@ public sealed class GetAvailableAppointmentSlotsQueryHandler : IRequestHandler<G
                         timeOff.StartDateTime < localEndAt &&
                         localStartAt < timeOff.EndDateTime);
 
-                    var hasAppointmentOverlap = await _appointmentRepository.HasOverlapAsync(
-                        salonId.Value,
-                        employee.Id,
-                        utcStartAt,
-                        utcEndAt,
-                        null,
-                        cancellationToken);
+                    var hasAppointmentOverlap = false;
+                    if (isWithinBookingWindow &&
+                        fitsSalonPeriod &&
+                        fitsEmployeePeriod &&
+                        !isSalonClosed &&
+                        !isEmployeeAbsent)
+                    {
+                        hasAppointmentOverlap = await _appointmentRepository.HasOverlapAsync(
+                            salonId.Value,
+                            employee.Id,
+                            utcStartAt,
+                            utcEndAt,
+                            null,
+                            cancellationToken);
+                    }
 
-                    var isAvailable = !isSalonClosed && !isEmployeeAbsent && !hasAppointmentOverlap;
+                    var isAvailable = isWithinBookingWindow &&
+                        fitsSalonPeriod &&
+                        fitsEmployeePeriod &&
+                        !isSalonClosed &&
+                        !isEmployeeAbsent &&
+                        !hasAppointmentOverlap;
 
                     slots.Add(new AvailableAppointmentSlotResponse(
                         utcStartAt,

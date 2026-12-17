@@ -1,0 +1,15 @@
+<header class="booking-header">
+  <div class="booking-header-back">
+    <ng-content select="[booking-back]"></ng-content>
+  </div>
+
+  @if (salonName(); as name) {
+    <span class="salon-name">{{ name }}</span>
+  } @else if (salonNameLoadFailed()) {
+    <span class="salon-name salon-name-error" role="status">Nom du salon indisponible</span>
+  } @else {
+    <span class="salon-name salon-name-loading" role="status">Chargement…</span>
+  }
+
+  <span class="booking-header-balance" aria-hidden="true"></span>
+</header>

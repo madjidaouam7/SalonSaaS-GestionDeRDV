@@ -183,11 +183,11 @@
                     </div>
 
                     <div class="appointment-schedule">
-                        <span class="schedule-date">{{ appointment.startAt | date:'dd/MM/yyyy' }}</span>
+                        <span class="schedule-date">{{ formatAppointmentDate(appointment.startAt) }}</span>
                         <span class="schedule-time">
-                            {{ appointment.startAt | date:'HH:mm' }}
+                            {{ formatTime(appointment.startAt) }}
                             <span aria-hidden="true">–</span>
-                            {{ appointment.endAt | date:'HH:mm' }}
+                            {{ formatTime(appointment.endAt) }}
                         </span>
                     </div>
 
@@ -213,8 +213,8 @@
 
                 <div class="appointment-card-footer">
                     <span class="mobile-schedule">
-                        {{ appointment.startAt | date:'dd/MM/yyyy' }}
-                        · {{ appointment.startAt | date:'HH:mm' }}–{{ appointment.endAt | date:'HH:mm' }}
+                        {{ formatAppointmentDate(appointment.startAt) }}
+                        · {{ formatTime(appointment.startAt) }}–{{ formatTime(appointment.endAt) }}
                     </span>
                     <button type="button" class="details-button"
                         (click)="openDetails(appointment); $event.stopPropagation()">
@@ -277,10 +277,10 @@
 
                 <section class="detail-block">
                     <span class="detail-label">Date et horaire</span>
-                    <strong>{{ selectedAppointment.startAt | date:'dd/MM/yyyy' }}</strong>
+                    <strong>{{ formatAppointmentDate(selectedAppointment.startAt) }}</strong>
                     <span>
-                        {{ selectedAppointment.startAt | date:'HH:mm' }}
-                        – {{ selectedAppointment.endAt | date:'HH:mm' }}
+                        {{ formatTime(selectedAppointment.startAt) }}
+                        – {{ formatTime(selectedAppointment.endAt) }}
                     </span>
                 </section>
 
@@ -323,7 +323,7 @@
                 <p><strong>Motif :</strong> {{ selectedAppointment.cancellationReason }}</p>
                 }
                 @if (selectedAppointment.cancelledAt) {
-                <p><strong>Annulé le :</strong> {{ selectedAppointment.cancelledAt | date:'dd/MM/yyyy à HH:mm' }}</p>
+                <p><strong>Annulé le :</strong> {{ formatAppointmentDateTime(selectedAppointment.cancelledAt) }}</p>
                 }
             </section>
             }
@@ -458,7 +458,7 @@
                         [class.selected]="createForm.controls.slotStartAt.value === slot.startAt"
                         [attr.aria-pressed]="createForm.controls.slotStartAt.value === slot.startAt"
                         [disabled]="isSubmitting" (click)="selectAvailableSlot(slot)">
-                        {{ slot.startAt | date:'HH:mm' }} – {{ slot.endAt | date:'HH:mm' }}
+                        {{ formatTime(slot.startAt) }} – {{ formatTime(slot.endAt) }}
                     </button>
                     }
                 </div>

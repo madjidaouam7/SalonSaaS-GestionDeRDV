@@ -1,9 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subscription, from, of } from 'rxjs';
+import { Subscription, from, interval, of } from 'rxjs';
 import { catchError, finalize, map, mergeMap } from 'rxjs/operators';
 
+import { SalonDateTimeService } from '../../../../core/services/salon-date-time.service';
+import { BookingHeaderComponent } from '../../components/booking-header/booking-header.component';
 import { AvailableAppointmentSlotResponse } from '../../models/public-booking.models';
 import { BookingSessionService } from '../../services/booking-session.service';
 import { PublicBookingService } from '../../services/public-booking.service';
@@ -32,12 +34,14 @@ type AvailabilityRequestResult =
   | { date: string; slots: AvailableAppointmentSlotResponse[] }
   | { date: string; error: unknown };
 
-const BOOKING_TIME_ZONE = 'Africa/Algiers';
 const MAX_PARALLEL_AVAILABILITY_REQUESTS = 4;
+const MINIMUM_BOOKING_LEAD_MS = 30 * 60 * 1000;
+const CLOCK_REFRESH_INTERVAL_MS = 15 * 1000;
 
 @Component({
   selector: 'app-date-time-selection',
   standalone: true,
+  imports: [BookingHeaderComponent],
   templateUrl: './date-time-selection.component.html',
   styleUrl: './date-time-selection.component.scss'
 })
@@ -45,12 +49,15 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
   private readonly publicBookingService = inject(PublicBookingService);
   private readonly bookingSession = inject(BookingSessionService);
   private readonly router = inject(Router);
+  private readonly salonDateTime = inject(SalonDateTimeService);
 
-  private readonly today = this.getTodayInAlgiers();
-  private readonly maximumDate = this.addOneCalendarMonth(this.today);
+  private today = this.getTodayInAlgiers();
+  private maximumDate = this.addOneCalendarMonth(this.today);
   private availabilitySubscription: Subscription | null = null;
+  private currentTimeSubscription: Subscription | null = null;
 
   readonly weekdays = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  readonly currentTimeMs = signal(Date.now());
   readonly displayedMonth = signal<CalendarMonth>(this.getInitialMonth());
   readonly isLoadingAvailability = signal(false);
   readonly availabilityError = signal('');
@@ -69,11 +76,7 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
   });
   readonly monthLabel = computed(() => {
     const { year, month } = this.displayedMonth();
-    return new Intl.DateTimeFormat('fr-FR', {
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(Date.UTC(year, month - 1, 1, 12)));
+    return this.salonDateTime.formatCalendarMonth(year, month);
   });
   readonly canGoToPreviousMonth = computed(() =>
     this.monthIndex(this.displayedMonth()) > this.monthIndex(this.monthOf(this.today))
@@ -83,9 +86,9 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
   );
   readonly calendarCells = computed<Array<CalendarDay | null>>(() => {
     const { year, month } = this.displayedMonth();
-    const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+    const firstWeekday = this.salonDateTime.dayOfWeek(this.makeDateKey(year, month, 1));
     const leadingEmptyCells = (firstWeekday + 6) % 7;
-    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const daysInMonth = this.salonDateTime.daysInMonth(year, month);
     const statuses = this.dayAvailability();
     const selectedDate = this.selectedDate();
     const cells: Array<CalendarDay | null> = Array.from(
@@ -115,14 +118,13 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
 
     return cells;
   });
-  readonly selectedAvailableSlots = computed(() => {
+  readonly selectedDaySlots = computed(() => {
     const date = this.selectedDate();
     if (!date) {
       return [];
     }
 
-    return (this.slotsByDate()[date] ?? [])
-      .filter(slot => slot.isAvailable)
+    return [...(this.slotsByDate()[date] ?? [])]
       .sort((left, right) => left.startAt.localeCompare(right.startAt));
   });
   readonly noAvailableDays = computed(() => {
@@ -144,11 +146,16 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
       date &&
       startAt &&
       this.dayAvailability()[date] === 'available' &&
-      this.selectedAvailableSlots().some(slot => slot.startAt === startAt)
+      this.selectedDaySlots().some(
+        slot => slot.startAt === startAt && this.isSlotSelectable(slot)
+      )
     );
   });
 
   ngOnInit(): void {
+    this.currentTimeSubscription = interval(CLOCK_REFRESH_INTERVAL_MS)
+      .subscribe(() => this.refreshCurrentTime());
+
     const selectedDate = this.selectedDate();
     if (selectedDate && (selectedDate < this.today || selectedDate > this.maximumDate)) {
       this.bookingSession.setSelectedDate(null);
@@ -163,6 +170,7 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.availabilitySubscription?.unsubscribe();
+    this.currentTimeSubscription?.unsubscribe();
   }
 
   changeMonth(offset: -1 | 1): void {
@@ -175,10 +183,15 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
     }
 
     const current = this.displayedMonth();
-    const nextMonth = new Date(Date.UTC(current.year, current.month - 1 + offset, 1));
+    const nextMonth = this.monthOf(
+      this.salonDateTime.addCalendarMonths(
+        this.makeDateKey(current.year, current.month, 1),
+        offset
+      )
+    );
     this.displayedMonth.set({
-      year: nextMonth.getUTCFullYear(),
-      month: nextMonth.getUTCMonth() + 1
+      year: nextMonth.year,
+      month: nextMonth.month
     });
     this.loadMonthAvailability();
   }
@@ -192,9 +205,37 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
   }
 
   selectSlot(slot: AvailableAppointmentSlotResponse): void {
-    if (slot.isAvailable && this.selectedDate()) {
+    if (this.isSlotSelectable(slot) && this.selectedDate()) {
       this.bookingSession.setSelectedStartAt(slot.startAt);
     }
+  }
+
+  isSlotPast(slot: AvailableAppointmentSlotResponse): boolean {
+    return Date.parse(slot.startAt) <= this.currentTimeMs();
+  }
+
+  isSlotSelectable(slot: AvailableAppointmentSlotResponse): boolean {
+    return slot.isAvailable &&
+      Date.parse(slot.startAt) >= this.currentTimeMs() + MINIMUM_BOOKING_LEAD_MS;
+  }
+
+  getSlotStatus(slot: AvailableAppointmentSlotResponse): 'available' | 'past' | 'unavailable' {
+    if (this.isSlotPast(slot)) {
+      return 'past';
+    }
+
+    return this.isSlotSelectable(slot) ? 'available' : 'unavailable';
+  }
+
+  getSlotAriaLabel(slot: AvailableAppointmentSlotResponse): string {
+    const status = this.getSlotStatus(slot);
+    const statusLabel = status === 'past'
+      ? 'heure passée'
+      : status === 'available'
+        ? 'disponible'
+        : 'indisponible';
+
+    return `${this.formatSlotTime(slot.startAt)}, ${statusLabel}`;
   }
 
   retryAvailability(): void {
@@ -218,21 +259,15 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
   }
 
   formatDate(date: string, includeWeekday = false): string {
-    const [year, month, day] = this.dateParts(date);
-    return new Intl.DateTimeFormat('fr-FR', {
+    return this.salonDateTime.formatDateKey(date, {
       ...(includeWeekday ? { weekday: 'long' as const } : {}),
       day: 'numeric',
-      month: 'long',
-      timeZone: BOOKING_TIME_ZONE
-    }).format(new Date(Date.UTC(year, month - 1, day, 12)));
+      month: 'long'
+    });
   }
 
   formatSlotTime(startAt: string): string {
-    return new Intl.DateTimeFormat('fr-FR', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: BOOKING_TIME_ZONE
-    }).format(new Date(startAt));
+    return this.salonDateTime.formatTime(startAt);
   }
 
   private loadMonthAvailability(): void {
@@ -298,10 +333,10 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
             [result.date]: result.slots
           }));
 
-          const isDayAvailable = result.slots.some(slot => slot.isAvailable);
+          const hasSlots = result.slots.length > 0;
           this.dayAvailability.update(statuses => ({
             ...statuses,
-            [result.date]: isDayAvailable ? 'available' : 'unavailable'
+            [result.date]: hasSlots ? 'available' : 'unavailable'
           }));
           this.reconcileSelectedSlot(result.date, result.slots);
         },
@@ -312,7 +347,7 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
   }
 
   private getDatesToRequest(month: CalendarMonth): string[] {
-    const daysInMonth = new Date(Date.UTC(month.year, month.month, 0)).getUTCDate();
+    const daysInMonth = this.salonDateTime.daysInMonth(month.year, month.month);
     const dates: string[] = [];
 
     for (let day = 1; day <= daysInMonth; day += 1) {
@@ -335,9 +370,48 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
     }
 
     const selectedSlotStillAvailable = slots.some(
-      slot => slot.isAvailable && slot.startAt === session.selectedStartAt
+      slot => slot.startAt === session.selectedStartAt && this.isSlotSelectable(slot)
     );
     if (!selectedSlotStillAvailable) {
+      this.bookingSession.setSelectedStartAt(null);
+    }
+  }
+
+  private refreshCurrentTime(): void {
+    this.currentTimeMs.set(Date.now());
+
+    const updatedToday = this.getTodayInAlgiers();
+    if (updatedToday !== this.today) {
+      this.today = updatedToday;
+      this.maximumDate = this.addOneCalendarMonth(updatedToday);
+
+      const selectedDate = this.selectedDate();
+      if (selectedDate && (selectedDate < this.today || selectedDate > this.maximumDate)) {
+        this.bookingSession.setSelectedDate(null);
+      }
+
+      const displayedMonthIndex = this.monthIndex(this.displayedMonth());
+      const todayMonth = this.monthOf(this.today);
+      if (
+        displayedMonthIndex < this.monthIndex(todayMonth) ||
+        displayedMonthIndex > this.monthIndex(this.monthOf(this.maximumDate))
+      ) {
+        this.displayedMonth.set(todayMonth);
+      }
+
+      this.loadMonthAvailability();
+      return;
+    }
+
+    const date = this.selectedDate();
+    const startAt = this.selectedStartAt();
+    if (!date || !startAt) {
+      return;
+    }
+
+    const selectedSlot = (this.slotsByDate()[date] ?? [])
+      .find(slot => slot.startAt === startAt);
+    if (!selectedSlot || !this.isSlotSelectable(selectedSlot)) {
       this.bookingSession.setSelectedStartAt(null);
     }
   }
@@ -357,28 +431,11 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
   }
 
   private getTodayInAlgiers(): string {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: BOOKING_TIME_ZONE,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit'
-    }).formatToParts(new Date());
-    const partValues = Object.fromEntries(
-      parts.map(part => [part.type, part.value])
-    );
-
-    return `${partValues['year']}-${partValues['month']}-${partValues['day']}`;
+    return this.salonDateTime.todayDateKey();
   }
 
   private addOneCalendarMonth(date: string): string {
-    const [year, month, day] = this.dateParts(date);
-    const targetMonth = month === 12 ? 1 : month + 1;
-    const targetYear = month === 12 ? year + 1 : year;
-    const lastDayOfTargetMonth = new Date(
-      Date.UTC(targetYear, targetMonth, 0)
-    ).getUTCDate();
-
-    return this.makeDateKey(targetYear, targetMonth, Math.min(day, lastDayOfTargetMonth));
+    return this.salonDateTime.addCalendarMonths(date, 1);
   }
 
   private getInitialMonth(): CalendarMonth {
@@ -405,10 +462,9 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
   }
 
   private makeDateKey(year: number, month: number, day: number): string {
-    return [
-      year.toString().padStart(4, '0'),
-      month.toString().padStart(2, '0'),
-      day.toString().padStart(2, '0')
-    ].join('-');
+    return this.salonDateTime.addCalendarDays(
+      `${year.toString().padStart(4, '0')}-${month.toString().padStart(2, '0')}-01`,
+      day - 1
+    );
   }
 }

@@ -1,6 +1,7 @@
 using MediatR;
 using SalonSaaS.Application.Common.Exceptions;
 using SalonSaaS.Application.Common.Interfaces;
+using SalonSaaS.Domain;
 using SalonSaaS.Domain.Enums;
 
 namespace SalonSaaS.Application.Features.Appointments.Commands.ChangeStatus;
@@ -57,6 +58,8 @@ public sealed class ChangeAppointmentStatusCommandHandler : IRequestHandler<Chan
             appointment.Id,
             appointment.Status,
             appointment.CancellationReason,
-            appointment.CancelledAt);
+            appointment.CancelledAt.HasValue
+                ? SalonTimeZone.AsUtc(appointment.CancelledAt.Value)
+                : null);
     }
 }

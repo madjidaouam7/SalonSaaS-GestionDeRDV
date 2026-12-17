@@ -1,4 +1,5 @@
 using FluentValidation;
+using SalonSaaS.Domain;
 
 namespace SalonSaaS.Application.Features.SalonClosures.Commands.Update;
 
@@ -13,7 +14,7 @@ public class UpdateSalonClosureCommandValidator : AbstractValidator<UpdateSalonC
         RuleFor(x => x.StartDateTime)
             .NotEmpty()
             .WithMessage("La date et l'heure de début sont obligatoires.")
-            .Must(startDateTime => startDateTime >= DateTime.Now)
+            .Must(startDateTime => startDateTime >= SalonTimeZone.Now)
             .WithMessage("La date et l'heure de début doivent être supérieures ou égales à la date et l'heure actuelles.");
 
         RuleFor(x => x.EndDateTime)

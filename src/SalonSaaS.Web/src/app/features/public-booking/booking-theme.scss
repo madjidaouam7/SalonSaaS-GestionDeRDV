@@ -1,0 +1,292 @@
+@mixin luxury-booking {
+  :host {
+    color: #f3ebdd;
+    background: #0f2a24;
+    font-family: 'Segoe UI', Arial, sans-serif;
+  }
+
+  .booking-theme {
+    color: #f3ebdd;
+    background: #0f2a24;
+
+    .page-topbar,
+    .confirmation-topbar,
+    .navigation-bar {
+      border-color: rgb(243 235 221 / 18%);
+    }
+
+    .back-link,
+    .step-label {
+      color: #c08a4b;
+    }
+
+    .step-number,
+    .brand-mark {
+      color: #0f2a24;
+      background: #c08a4b;
+    }
+
+    .step-divider {
+      background: rgb(243 235 221 / 28%);
+    }
+
+    .step-muted,
+    .topbar-label,
+    .footer,
+    .selected-copy {
+      color: rgb(243 235 221 / 68%);
+    }
+
+    .page-heading h1,
+    .confirmation-card h1,
+    .confirmation-topbar {
+      color: #f3ebdd;
+    }
+
+    .page-heading p {
+      color: rgb(243 235 221 / 76%);
+    }
+
+    .form-heading p,
+    .message-card p,
+    .catalog-loading > p,
+    .employee-loading > p {
+      color: #59645d;
+    }
+
+    .eyebrow {
+      color: #c08a4b;
+    }
+
+    .detail-label {
+      color: #855b2b;
+    }
+
+    .category-heading h2 {
+      color: #f3ebdd;
+    }
+
+    .category-mark {
+      background: #c08a4b;
+    }
+
+    .service-card,
+    .employee-card,
+    .selection-summary,
+    .calendar-panel,
+    .slots-panel,
+    .message-card,
+    .summary-card,
+    .form-card,
+    .confirmation-card {
+      border-color: rgb(15 42 36 / 12%);
+      background: #f3ebdd;
+      box-shadow: 0 8px 24px rgb(0 0 0 / 10%);
+    }
+
+    .service-card.selected,
+    .employee-card.selected {
+      border-color: #c08a4b;
+      background: #e9deca;
+      box-shadow: 0 6px 18px rgb(0 0 0 / 10%);
+    }
+
+    .employee-card:hover {
+      border-color: #c08a4b;
+      box-shadow: 0 6px 18px rgb(0 0 0 / 8%);
+    }
+
+    .employee-photo {
+      background: #e9e2d5;
+    }
+
+    .employee-avatar {
+      color: #0f2a24;
+      background: #e9e2d5;
+    }
+
+    .service-copy h3,
+    .employee-name,
+    .summary-heading h2,
+    .calendar-heading h2,
+    .slots-heading h2,
+    .form-heading h2,
+    .message-card h2,
+    .summary-section p,
+    .detail-block p,
+    .summary-card .service-list li,
+    .confirmation-details .service-list,
+    .reference strong {
+      color: #0f2a24;
+    }
+
+    .service-description,
+    .employee-description,
+    .weekday,
+    .service-meta,
+    .summary-values > div,
+    .summary-card .service-list li span:last-child,
+    .summary-section .time-range,
+    .summary-totals > div,
+    .confirmation-intro,
+    .reference,
+    .calendar-legend,
+    .loading-message,
+    .calendar-notice,
+    .slots-loading,
+    .summary-hint {
+      color: #59645d;
+    }
+
+    .selected-copy strong {
+      color: #c08a4b;
+    }
+
+    .service-meta strong,
+    .summary-values .summary-total strong,
+    .summary-totals .total-price strong,
+    .total-block strong {
+      color: #855b2b;
+    }
+
+    .select-button,
+    .month-button,
+    .calendar-day.available,
+    .slot-button,
+    .selection-indicator {
+      border-color: rgb(15 42 36 / 22%);
+      color: #0f2a24;
+      background: #f3ebdd;
+    }
+
+    .select-button:hover,
+    .month-button:hover:not(:disabled),
+    .calendar-day.available:hover,
+    .slot-button:hover {
+      border-color: #c08a4b;
+      background: #e9deca;
+    }
+
+    .select-button.selected,
+    .employee-card.selected .selection-indicator,
+    .calendar-day.selected,
+    .calendar-day.selected.available,
+    .slot-button.selected {
+      border-color: #c08a4b;
+      color: #0f2a24;
+      background: #c08a4b;
+    }
+
+    .calendar-day,
+    .calendar-day.pending {
+      color: #7a8077;
+      background: #e9e2d5;
+    }
+
+    .calendar-day.failed {
+      border-color: #c08a4b;
+      color: #594123;
+      background: #eee1cb;
+    }
+
+    .day-marker,
+    .available-dot {
+      background: #855b2b;
+    }
+
+    .calendar-day.selected .day-marker,
+    .selected-dot {
+      background: #0f2a24;
+    }
+
+    .loading-marker,
+    .unavailable-dot {
+      background: #b7ad9c;
+    }
+
+    .calendar-notice,
+    .category-empty,
+    .button-secondary {
+      color: #0f2a24;
+      background: #e9e2d5;
+    }
+
+    .button-primary {
+      color: #0f2a24;
+      background: #c08a4b;
+    }
+
+    .button-primary:hover:not(:disabled) {
+      background: #ab763c;
+    }
+
+    .button-secondary:hover {
+      background: #ded3c0;
+    }
+
+    .summary-values,
+    .summary-section,
+    .summary-totals,
+    .confirmation-details {
+      border-color: rgb(15 42 36 / 14%);
+    }
+
+    .field label,
+    .availability-error button,
+    .submission-error .button {
+      color: #0f2a24;
+    }
+
+    .field label > span:not(.optional) {
+      color: #855b2b;
+    }
+
+    .field .optional,
+    .field-hint,
+    .field-error {
+      color: #59645d;
+    }
+
+    .field input,
+    .field textarea {
+      border-color: rgb(15 42 36 / 24%);
+      color: #0f2a24;
+      background: #fbf7ef;
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      border-color: #c08a4b;
+      box-shadow: 0 0 0 3px rgb(192 138 75 / 18%);
+    }
+
+    .field input[aria-invalid='true'],
+    .field textarea[aria-invalid='true'],
+    .submission-error,
+    .availability-error {
+      border-color: #c08a4b;
+      color: #594123;
+      background: #eee1cb;
+    }
+
+    .success-icon {
+      color: #0f2a24;
+      background: #c08a4b;
+    }
+
+    .confirmation-footer {
+      color: rgb(243 235 221 / 68%);
+    }
+
+    .loading-title,
+    .loading-card {
+      background: #e9e2d5;
+      animation: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid #c08a4b;
+      outline-offset: 3px;
+    }
+  }
+}

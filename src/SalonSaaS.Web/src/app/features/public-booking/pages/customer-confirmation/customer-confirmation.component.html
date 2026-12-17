@@ -1,9 +1,27 @@
 @if (confirmation(); as confirmation) {
-  <main class="confirmation-page">
-    <header class="confirmation-topbar">
-      <span class="brand-mark" aria-hidden="true">S</span>
-      <span>SalonSaaS</span>
-    </header>
+  <main class="confirmation-page booking-theme">
+    <app-booking-header></app-booking-header>
+
+    <nav class="booking-progress" aria-label="Progression de la réservation">
+      <ol>
+        <li class="completed" aria-label="Prestations, terminée">
+          <span class="progress-indicator" aria-hidden="true">✓</span>
+          <span class="progress-label">Prestations</span>
+        </li>
+        <li class="completed" aria-label="Barbier, terminée">
+          <span class="progress-indicator" aria-hidden="true">✓</span>
+          <span class="progress-label">Barbier</span>
+        </li>
+        <li class="completed" aria-label="Date et heure, terminée">
+          <span class="progress-indicator" aria-hidden="true">✓</span>
+          <span class="progress-label">Date et heure</span>
+        </li>
+        <li class="completed" aria-label="Confirmation, terminée">
+          <span class="progress-indicator" aria-hidden="true">✓</span>
+          <span class="progress-label">Confirmation</span>
+        </li>
+      </ol>
+    </nav>
 
     <section class="confirmation-card" aria-labelledby="confirmation-title">
       <div class="success-icon" aria-hidden="true">✓</div>
@@ -48,19 +66,37 @@
     </footer>
   </main>
 } @else {
-  <main class="booking-page">
-    <header class="page-topbar">
-      <button class="back-link" type="button" (click)="returnToCalendar()">
-        <span aria-hidden="true">←</span>
-        Retour au calendrier
-      </button>
-      <div class="step-label">
-        <span class="step-number">04</span>
-        <span>Coordonnées</span>
-        <span class="step-divider" aria-hidden="true"></span>
-        <span class="step-muted">Confirmation</span>
-      </div>
-    </header>
+  <main class="booking-page booking-theme">
+    <app-booking-header>
+      <button
+        booking-back
+        class="booking-back"
+        type="button"
+        aria-label="Retour au calendrier"
+        (click)="returnToCalendar()"
+      ></button>
+    </app-booking-header>
+
+    <nav class="booking-progress" aria-label="Progression de la réservation">
+      <ol>
+        <li class="completed" aria-label="Prestations, terminée">
+          <span class="progress-indicator" aria-hidden="true">✓</span>
+          <span class="progress-label">Prestations</span>
+        </li>
+        <li class="completed" aria-label="Barbier, terminée">
+          <span class="progress-indicator" aria-hidden="true">✓</span>
+          <span class="progress-label">Barbier</span>
+        </li>
+        <li class="completed" aria-label="Date et heure, terminée">
+          <span class="progress-indicator" aria-hidden="true">✓</span>
+          <span class="progress-label">Date et heure</span>
+        </li>
+        <li class="current" aria-current="step">
+          <span class="progress-indicator">4</span>
+          <span class="progress-label">Confirmation</span>
+        </li>
+      </ol>
+    </nav>
 
     <section class="page-heading">
       <span class="eyebrow">Votre réservation</span>

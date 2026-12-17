@@ -10,6 +10,7 @@ import {
 } from '@angular/forms';
 import { forkJoin, map, of, switchMap } from 'rxjs';
 
+import { SalonDateTimeService } from '../../../../core/services/salon-date-time.service';
 import { EmployeeResponse } from '../../../employees/models/employee.models';
 import { EmployeeService } from '../../../employees/services/employee.service';
 import {
@@ -44,6 +45,7 @@ export class ClosuresComponent implements OnInit {
     private readonly closureService = inject(ClosureService);
     private readonly employeeService = inject(EmployeeService);
     private readonly cdr = inject(ChangeDetectorRef);
+    private readonly salonDateTime = inject(SalonDateTimeService);
 
     readonly minDate = this.getTomorrowInSalonTimeZone();
 
@@ -332,14 +334,11 @@ export class ClosuresComponent implements OnInit {
     }
 
     formatDateTimeAsDate(dateTime: string): string {
-        const [year, month, day] = dateTime.slice(0, 10).split('-').map(Number);
-        const calendarDate = new Date(year, month - 1, day, 12);
-
-        return new Intl.DateTimeFormat('fr-FR', {
+        return this.salonDateTime.formatDateKey(dateTime.slice(0, 10), {
             day: 'numeric',
             month: 'long',
             year: 'numeric'
-        }).format(calendarDate);
+        });
     }
 
     formatDateRange(startDateTime: string, endDateTime: string): string {
@@ -425,17 +424,7 @@ export class ClosuresComponent implements OnInit {
     }
 
     private getMinDate(): string {
-        const parts = new Intl.DateTimeFormat('en-US', {
-            timeZone: 'Africa/Algiers',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit'
-        }).formatToParts(new Date());
-        const year = parts.find(part => part.type === 'year')?.value ?? '';
-        const month = parts.find(part => part.type === 'month')?.value ?? '';
-        const day = parts.find(part => part.type === 'day')?.value ?? '';
-
-        return `${year}-${month}-${day}`;
+        return this.salonDateTime.todayDateKey();
     }
 
     private getTomorrowInSalonTimeZone(): string {
@@ -443,14 +432,7 @@ export class ClosuresComponent implements OnInit {
     }
 
     private addCalendarDays(date: string, amount: number): string {
-        const [year, month, day] = date.split('-').map(Number);
-        const nextDate = new Date(Date.UTC(year, month - 1, day + amount));
-
-        return [
-            nextDate.getUTCFullYear(),
-            String(nextDate.getUTCMonth() + 1).padStart(2, '0'),
-            String(nextDate.getUTCDate()).padStart(2, '0')
-        ].join('-');
+        return this.salonDateTime.addCalendarDays(date, amount);
     }
 
     private getInclusiveEndDate(endDateTime: string): string {

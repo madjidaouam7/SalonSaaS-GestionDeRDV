@@ -1,4 +1,5 @@
 using FluentValidation;
+using SalonSaaS.Domain;
 
 namespace SalonSaaS.Application.Features.Appointments.Commands.Create;
 
@@ -25,7 +26,10 @@ public sealed class CreateAppointmentCommandValidator : AbstractValidator<Create
 
         RuleFor(x => x.StartAt)
             .NotEmpty()
-            .WithMessage("La date du rendez-vous est obligatoire.");
+            .WithMessage("La date du rendez-vous est obligatoire.")
+            .Must(startAt => startAt.Kind != DateTimeKind.Unspecified ||
+                !SalonTimeZone.Zone.IsInvalidTime(startAt))
+            .WithMessage("La date doit être en UTC ou correspondre à une heure locale valide du salon.");
 
         RuleFor(x => x.FirstName)
             .NotEmpty()

@@ -11,6 +11,8 @@ import { Router } from '@angular/router';
 import { Subscription, forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
+import { SalonDateTimeService } from '../../../../core/services/salon-date-time.service';
+import { BookingHeaderComponent } from '../../components/booking-header/booking-header.component';
 import {
   AvailableAppointmentSlotResponse,
   CreatePublicAppointmentRequest,
@@ -49,12 +51,10 @@ interface AppointmentConfirmation {
 
 type CustomerField = 'firstName' | 'lastName' | 'phoneNumber' | 'email' | 'note';
 
-const BOOKING_TIME_ZONE = 'Africa/Algiers';
-
 @Component({
   selector: 'app-customer-confirmation',
   standalone: true,
-  imports: [DecimalPipe, ReactiveFormsModule],
+  imports: [BookingHeaderComponent, DecimalPipe, ReactiveFormsModule],
   templateUrl: './customer-confirmation.component.html',
   styleUrl: './customer-confirmation.component.scss'
 })
@@ -63,6 +63,7 @@ export class CustomerConfirmationComponent implements OnInit, OnDestroy {
   private readonly bookingSession = inject(BookingSessionService);
   private readonly router = inject(Router);
   private readonly subscriptions = new Subscription();
+  private readonly salonDateTime = inject(SalonDateTimeService);
 
   readonly summary = signal<AppointmentSummary | null>(null);
   readonly confirmation = signal<AppointmentConfirmation | null>(null);
@@ -298,22 +299,16 @@ export class CustomerConfirmationComponent implements OnInit, OnDestroy {
   }
 
   formatDate(date: string): string {
-    const [year, month, day] = date.split('-').map(Number);
-    return new Intl.DateTimeFormat('fr-FR', {
+    return this.salonDateTime.formatDateKey(date, {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
-      year: 'numeric',
-      timeZone: BOOKING_TIME_ZONE
-    }).format(new Date(Date.UTC(year, month - 1, day, 12)));
+      year: 'numeric'
+    });
   }
 
   formatTime(dateTime: string): string {
-    return new Intl.DateTimeFormat('fr-FR', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: BOOKING_TIME_ZONE
-    }).format(new Date(dateTime));
+    return this.salonDateTime.formatTime(dateTime);
   }
 
   formatDuration(minutes: number): string {
@@ -516,19 +511,6 @@ export class CustomerConfirmationComponent implements OnInit, OnDestroy {
   }
 
   private toAlgeriaLocalDateTime(utcStartAt: string): string {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: BOOKING_TIME_ZONE,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hourCycle: 'h23'
-    }).formatToParts(new Date(utcStartAt));
-    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
-
-    // The public create handler interprets StartAt as local Africa/Algiers time.
-    return `${values['year']}-${values['month']}-${values['day']}T${values['hour']}:${values['minute']}:${values['second']}`;
+    return this.salonDateTime.toSalonLocalDateTime(utcStartAt);
   }
 }

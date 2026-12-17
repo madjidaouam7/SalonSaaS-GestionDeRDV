@@ -1,6 +1,7 @@
 using MediatR;
 using SalonSaaS.Application.Common.Exceptions;
 using SalonSaaS.Application.Common.Interfaces;
+using SalonSaaS.Domain;
 
 namespace SalonSaaS.Application.Features.Appointments.Queries.GetAll;
 
@@ -22,7 +23,13 @@ public sealed class GetAllAppointmentsQueryHandler : IRequestHandler<GetAllAppoi
         if (!salonId.HasValue)
             throw new NotFoundException("Aucun salon n'est associé à votre compte.");
 
-        var appointments = await _appointmentRepository.GetAllAsync(salonId.Value, request.StartAt, request.EndAt, request.EmployeeId, request.CustomerId, request.Status, cancellationToken);
+        DateTime? startAt = request.StartAt.HasValue
+            ? SalonTimeZone.ToUtc(request.StartAt.Value)
+            : null;
+        DateTime? endAt = request.EndAt.HasValue
+            ? SalonTimeZone.ToUtc(request.EndAt.Value)
+            : null;
+        var appointments = await _appointmentRepository.GetAllAsync(salonId.Value, startAt, endAt, request.EmployeeId, request.CustomerId, request.Status, cancellationToken);
 
         return appointments.Select(appointment => new GetAllAppointmentsQueryResponse(
             appointment.Id,
@@ -31,12 +38,14 @@ public sealed class GetAllAppointmentsQueryHandler : IRequestHandler<GetAllAppoi
             appointment.CustomerPhoneNumber,
             appointment.EmployeeId,
             appointment.EmployeeName,
-            appointment.StartAt,
-            appointment.EndAt,
+            SalonTimeZone.AsUtc(appointment.StartAt),
+            SalonTimeZone.AsUtc(appointment.EndAt),
             appointment.Status,
             appointment.InternalNote,
             appointment.CancellationReason,
-            appointment.CancelledAt,
+            appointment.CancelledAt.HasValue
+                ? SalonTimeZone.AsUtc(appointment.CancelledAt.Value)
+                : null,
             appointment.TotalPrice,
             appointment.TotalDurationMinutes,
             appointment.Items.Select(item => new AppointmentItemResponse(

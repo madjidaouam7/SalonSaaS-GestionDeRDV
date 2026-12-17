@@ -1,34 +1,319 @@
-
-<div class="overview">
-
-  <div class="page-heading">
+<main class="overview">
+  <header class="page-heading">
     <div>
-      <h1>Vue d'ensemble</h1>
-      <p>Bienvenue dans votre espace de gestion.</p>
+      <span class="eyebrow">GESTION DU SALON</span>
+      <h1>Planning journalier</h1>
+      <p>Consultez et gérez les rendez-vous de votre équipe.</p>
     </div>
+  </header>
+
+  @if (successMessage) {
+    <p class="feedback-message" role="status">{{ successMessage }}</p>
+  }
+
+  <section class="schedule-panel" aria-label="Planning journalier">
+    <header class="schedule-toolbar">
+      <div class="date-navigation" aria-label="Navigation dans le calendrier">
+        <button type="button" class="icon-button" aria-label="Jour précédent" (click)="moveDate(-1)">
+          <span aria-hidden="true">‹</span>
+        </button>
+        <button type="button" class="today-button" [disabled]="isToday()" (click)="goToToday()">
+          Aujourd’hui
+        </button>
+        <button type="button" class="icon-button" aria-label="Jour suivant" (click)="moveDate(1)">
+          <span aria-hidden="true">›</span>
+        </button>
+        <label class="date-picker">
+          <span class="visually-hidden">Choisir une date</span>
+          <input
+            type="date"
+            [value]="selectedDate"
+            (change)="onDateInputChange($event)"
+          />
+        </label>
+      </div>
+
+      <div class="day-summary">
+        <span class="selected-day">{{ formatSelectedDate() }}</span>
+        <strong>
+          {{ isLoadingAppointments || appointmentsError ? '—' : dayAppointmentsCount }}
+          rendez-vous
+        </strong>
+      </div>
+
+      <label class="toolbar-filter employee-filter">
+        <span>Employé</span>
+        <select [value]="selectedEmployeeId" (change)="onEmployeeFilterChange($event)">
+          <option value="">Tous les employés</option>
+          @for (employee of employees; track employee.id) {
+            <option [value]="employee.id">{{ getEmployeeName(employee) }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="toolbar-filter status-filter">
+        <span>Statut</span>
+        <select [value]="selectedStatusFilter" (change)="onStatusFilterChange($event)">
+          <option value="all">Tous les rendez-vous</option>
+          <option [value]="appointmentStatus.Confirmed">Confirmés</option>
+          <option [value]="appointmentStatus.Cancelled">Annulés</option>
+          <option [value]="appointmentStatus.NoShow">Absents</option>
+        </select>
+      </label>
+    </header>
+
+    @if (appointmentsError || employeesError || workingPeriodsError) {
+      <div class="error-message" role="alert">
+        {{ appointmentsError || employeesError || workingPeriodsError }}
+        <button
+          type="button"
+          class="retry-button"
+          (click)="appointmentsError ? loadAppointments() : employeesError ? loadEmployees() : loadWorkingPeriods()"
+        >
+          Réessayer
+        </button>
+      </div>
+    }
+
+    @if (isLoadingEmployees || isLoadingWorkingPeriods) {
+      <div class="schedule-state" role="status" aria-live="polite">
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <p>Chargement des horaires et des employés…</p>
+      </div>
+    } @else if (employeesError || workingPeriodsError) {
+      <div class="schedule-state empty-state">
+        <p>Le planning n’est pas disponible pour le moment.</p>
+      </div>
+    } @else if (dayWorkingPeriods.length === 0) {
+      <div class="schedule-state empty-state" role="status">
+        <span class="empty-mark" aria-hidden="true">—</span>
+        <h2>Le salon est fermé ce jour</h2>
+        <p>Aucun horaire d’ouverture n’est configuré pour cette date.</p>
+      </div>
+    } @else if (visibleEmployees.length === 0) {
+      <div class="schedule-state empty-state" role="status">
+        <span class="empty-mark" aria-hidden="true">—</span>
+        <h2>Aucun employé actif</h2>
+        <p>Les employés actifs apparaîtront ici.</p>
+      </div>
+    } @else {
+      @if (isLoadingAppointments) {
+        <p class="day-empty-message" role="status">Chargement des rendez-vous…</p>
+      }
+
+      <div class="schedule-scroll" tabindex="0" aria-label="Planning, défilement horizontal possible">
+        <div
+          class="schedule-board"
+          [style.grid-template-columns]="scheduleGridColumns"
+          [style.min-width.px]="scheduleMinWidth"
+        >
+          <div class="time-axis-heading">Heure</div>
+          @for (employee of visibleEmployees; track employee.id) {
+            <div class="employee-heading">
+              @if (employee.photoUrl && !photoErrors.has(employee.id)) {
+                <img
+                  [src]="employee.photoUrl"
+                  [alt]=""
+                  loading="lazy"
+                  decoding="async"
+                  (error)="markPhotoUnavailable(employee.id)"
+                />
+              } @else {
+                <span class="employee-initials" aria-hidden="true">{{ getEmployeeInitials(employee) }}</span>
+              }
+              <span>{{ getEmployeeName(employee) }}</span>
+            </div>
+          }
+
+          <div class="time-axis" [style.height.px]="timelineHeight">
+            @for (tick of timelineTicks; track tick.minutes) {
+              <span
+                class="time-label"
+                [class.half-hour]="tick.minutes % 60 !== 0"
+                [style.top.px]="(tick.minutes - timelineStartMinutes) * 2"
+              >
+                {{ tick.label }}
+              </span>
+            }
+          </div>
+
+          @for (employee of visibleEmployees; track employee.id) {
+            <section class="employee-timeline" [style.height.px]="timelineHeight" [attr.aria-label]="'Planning de ' + getEmployeeName(employee)">
+              @for (appointment of getEmployeeAppointments(employee.id); track appointment.id) {
+                <button
+                  type="button"
+                  class="appointment-block"
+                  [class.confirmed]="getAppointmentStatusClass(appointment.status) === 'confirmed'"
+                  [class.completed]="getAppointmentStatusClass(appointment.status) === 'completed'"
+                  [class.cancelled]="getAppointmentStatusClass(appointment.status) === 'cancelled'"
+                  [class.no-show]="getAppointmentStatusClass(appointment.status) === 'no-show'"
+                  [style.top.px]="getAppointmentTop(appointment)"
+                  [style.height.px]="getAppointmentHeight(appointment)"
+                  [attr.aria-label]="appointment.customerName + ', ' + formatAppointmentTime(appointment.startAt) + ', ' + (appointment.items[0]?.serviceName || 'Rendez-vous') + ', ' + appointment.totalDurationMinutes + ' minutes, ' + getStatusLabel(appointment.status)"
+                  (click)="openDetails(appointment)"
+                >
+                  <span class="appointment-time">
+                    {{ formatAppointmentTime(appointment.startAt) }}–{{ formatAppointmentTime(appointment.endAt) }}
+                  </span>
+                  <strong class="appointment-client">{{ appointment.customerName }}</strong>
+                  <span class="appointment-service">
+                    {{ appointment.items[0]?.serviceName || 'Rendez-vous' }}
+                    @if (appointment.items.length > 1) {
+                      +{{ appointment.items.length - 1 }}
+                    }
+                  </span>
+                  <span class="appointment-duration">{{ appointment.totalDurationMinutes }} min</span>
+                </button>
+              }
+              @if (getEmployeeAppointments(employee.id).length === 0 && !isLoadingAppointments && !appointmentsError) {
+                <span class="column-empty">Aucun rendez-vous</span>
+              }
+            </section>
+          }
+        </div>
+      </div>
+
+      @if (dayAppointmentsCount === 0 && !isLoadingAppointments && !appointmentsError) {
+        <p class="day-empty-message" role="status">Aucun rendez-vous prévu pour cette journée.</p>
+      }
+
+      <footer class="schedule-legend" aria-label="Légende des statuts">
+        <span><i class="legend-dot confirmed"></i> Confirmé</span>
+        <span><i class="legend-dot completed"></i> Terminé</span>
+        <span><i class="legend-dot cancelled"></i> Annulé</span>
+        <span><i class="legend-dot no-show"></i> Absent</span>
+      </footer>
+    }
+  </section>
+</main>
+
+@if (selectedAppointment; as appointment) {
+  <div class="details-backdrop" (click)="closeDetails()">
+    <section
+      class="details-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="appointment-details-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="details-header">
+        <div>
+          <span class="eyebrow">RENDEZ-VOUS</span>
+          <h2 id="appointment-details-title">Détails du rendez-vous</h2>
+        </div>
+        <button
+          type="button"
+          class="close-button"
+          aria-label="Fermer les détails"
+          [disabled]="isUpdatingStatus"
+          (click)="closeDetails()"
+        >×</button>
+      </header>
+
+      @if (isLoadingDetails) {
+        <div class="details-loading" role="status">
+          <span class="loading-spinner" aria-hidden="true"></span>
+          <span>Chargement des détails…</span>
+        </div>
+      } @else if (detailsError) {
+        <p class="error-message" role="alert">{{ detailsError }}</p>
+      } @else {
+        <div class="details-status">
+          <span class="status-badge" [class]="getAppointmentStatusClass(appointment.status)">
+            {{ getStatusLabel(appointment.status) }}
+          </span>
+        </div>
+        <div class="details-grid">
+          <div class="detail-item">
+            <span>Client</span>
+            <strong>{{ appointment.customerName }}</strong>
+            <a [href]="'tel:' + appointment.customerPhoneNumber">{{ appointment.customerPhoneNumber }}</a>
+          </div>
+          <div class="detail-item">
+            <span>Employé</span>
+            <strong>{{ appointment.employeeName }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Date et horaire</span>
+            <strong>{{ formatAppointmentDate(appointment.startAt) }}</strong>
+            <span>{{ formatAppointmentTime(appointment.startAt) }} – {{ formatAppointmentTime(appointment.endAt) }}</span>
+          </div>
+          <div class="detail-item">
+            <span>Durée totale</span>
+            <strong>{{ appointment.totalDurationMinutes }} minutes</strong>
+          </div>
+        </div>
+
+        <section class="details-services">
+          <h3>Prestations</h3>
+          @for (item of appointment.items; track item.serviceId) {
+            <div class="service-line">
+              <div>
+                <strong>{{ item.serviceName }}</strong>
+                <span>{{ item.serviceDurationMinutes }} min</span>
+              </div>
+              <strong>{{ item.servicePrice | number:'1.0-2' }} DA</strong>
+            </div>
+          }
+          <div class="service-total">
+            <span>Total</span>
+            <strong>{{ appointment.totalPrice | number:'1.0-2' }} DA</strong>
+          </div>
+        </section>
+
+        @if (appointment.internalNote) {
+          <div class="note-block">
+            <span>Note interne</span>
+            <p>{{ appointment.internalNote }}</p>
+          </div>
+        }
+
+        @if (appointment.cancellationReason) {
+          <div class="note-block">
+            <span>Motif d’annulation</span>
+            <p>{{ appointment.cancellationReason }}</p>
+          </div>
+        }
+      }
+
+      @if (statusError) {
+        <p class="error-message" role="alert">{{ statusError }}</p>
+      }
+
+      @if (canChangeStatus(appointment) && !isLoadingDetails && !detailsError) {
+        @if (isCancelling) {
+          <div class="cancellation-form">
+            <label for="cancellation-reason">Motif d’annulation <span>(facultatif)</span></label>
+            <textarea
+              id="cancellation-reason"
+              rows="3"
+              maxlength="300"
+              [(ngModel)]="cancellationReason"
+              [ngModelOptions]="{ standalone: true }"
+            ></textarea>
+            <div class="action-row">
+              <button type="button" class="button button-secondary" [disabled]="isUpdatingStatus" (click)="isCancelling = false">
+                Retour
+              </button>
+              <button type="button" class="button button-danger" [disabled]="isUpdatingStatus" (click)="confirmCancellation()">
+                {{ isUpdatingStatus ? 'Annulation…' : 'Confirmer l’annulation' }}
+              </button>
+            </div>
+          </div>
+        } @else {
+          <footer class="appointment-actions">
+            <button type="button" class="button button-secondary" [disabled]="isUpdatingStatus" (click)="updateAppointmentStatus(appointmentStatus.Completed)">
+              {{ isUpdatingStatus ? 'Mise à jour…' : 'Terminer' }}
+            </button>
+            <button type="button" class="button button-secondary" [disabled]="isUpdatingStatus" (click)="updateAppointmentStatus(appointmentStatus.NoShow)">
+              Marquer absent
+            </button>
+            <button type="button" class="button button-danger" [disabled]="isUpdatingStatus" (click)="updateAppointmentStatus(appointmentStatus.Cancelled)">
+              Annuler
+            </button>
+          </footer>
+        }
+      }
+    </section>
   </div>
-
-  <section class="welcome-card">
-    <div>
-      <h2>Bienvenue sur SalonSaaS !</h2>
-      <p>
-        Gérez votre salon, vos prestations et vos rendez-vous
-        depuis un seul espace.
-      </p>
-    </div>
-  </section>
-
-  <section class="overview-section">
-    <h2>Votre activité</h2>
-
-    <div class="empty-state">
-      <div class="empty-icon">📊</div>
-      <h3>Votre tableau de bord</h3>
-      <p>
-        Vos statistiques et vos prochains rendez-vous
-        apparaîtront ici une fois les données connectées.
-      </p>
-    </div>
-  </section>
-
-</div>
+}

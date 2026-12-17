@@ -1,9 +1,9 @@
 :host {
   display: block;
   min-height: 100vh;
-  color: #242a27;
-  background: #f7f5f0;
-  font-family: Arial, Helvetica, sans-serif;
+  color: #f3ebdd;
+  background: #0f2a24;
+  font-family: "Segoe UI", Arial, sans-serif;
 }
 
 .public-page {
@@ -28,7 +28,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: #263a32;
+  color: #f3ebdd;
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -41,15 +41,15 @@
   height: 34px;
   place-items: center;
   border-radius: 50%;
-  color: #fff;
-  background: #294c3d;
+  color: #0f2a24;
+  background: #c08a4b;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 19px;
 }
 
 .topbar-label,
 .footer {
-  color: #758078;
+  color: rgb(243 235 221 / 68%);
   font-size: 12px;
 }
 
@@ -64,7 +64,7 @@
   height: clamp(260px, 39vw, 430px);
   overflow: hidden;
   border-radius: 20px;
-  background: #c9b5a0;
+  background: #e9deca;
 }
 
 .cover-image,
@@ -89,7 +89,7 @@
   right: 34px;
   bottom: 32px;
   left: 34px;
-  color: #fff;
+  color: #f3ebdd;
 }
 
 .cover-kicker {
@@ -112,8 +112,8 @@
   margin: -42px auto 0;
   padding: 42px 48px 0;
   border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 18px 50px rgb(34 48 40 / 8%);
+  background: #f3ebdd;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 12%);
 }
 
 .salon-intro {
@@ -121,7 +121,7 @@
 }
 
 .eyebrow {
-  color: #8c765f;
+  color: #805a2b;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -130,7 +130,7 @@
 
 h1 {
   margin: 10px 0 0;
-  color: #243a30;
+  color: #0f2a24;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: clamp(34px, 5vw, 54px);
   font-weight: 500;
@@ -141,7 +141,7 @@ h1 {
 .salon-description {
   max-width: 680px;
   margin: 18px 0 0;
-  color: #69736d;
+  color: #59645d;
   font-size: 15px;
   line-height: 1.75;
   white-space: pre-line;
@@ -153,8 +153,8 @@ h1 {
   gap: 24px;
   margin-top: 34px;
   padding: 24px 0;
-  border-top: 1px solid #eceeea;
-  border-bottom: 1px solid #eceeea;
+  border-top: 1px solid rgb(15 42 36 / 14%);
+  border-bottom: 1px solid rgb(15 42 36 / 14%);
 }
 
 .detail {
@@ -162,7 +162,7 @@ h1 {
 }
 
 .detail-label {
-  color: #8c765f;
+  color: #805a2b;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.11em;
@@ -173,7 +173,7 @@ h1 {
 .detail a {
   display: block;
   margin: 8px 0 0;
-  color: #35443c;
+  color: #0f2a24;
   font-size: 14px;
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -181,7 +181,7 @@ h1 {
 }
 
 .detail a:hover {
-  color: #8c5a40;
+  color: #805a2b;
   text-decoration: underline;
 }
 
@@ -195,7 +195,7 @@ h1 {
 
 .action-copy p {
   margin: 7px 0 0;
-  color: #69736d;
+  color: #59645d;
   font-size: 14px;
   line-height: 1.5;
 }
@@ -212,7 +212,11 @@ h1 {
   cursor: pointer;
   font-size: 14px;
   font-weight: 700;
-  transition: background-color 160ms ease, transform 160ms ease;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
 }
 
 .button:hover {
@@ -220,21 +224,21 @@ h1 {
 }
 
 .button-primary {
-  color: #fff;
-  background: #294c3d;
+  color: #0f2a24;
+  background: #c08a4b;
 }
 
 .button-primary:hover {
-  background: #203d31;
+  background: #b77f3f;
 }
 
 .button-secondary {
-  color: #294c3d;
-  background: #e8eee9;
+  color: #0f2a24;
+  background: #e9e2d5;
 }
 
 .button-secondary:hover {
-  background: #dce7df;
+  background: #ded3c0;
 }
 
 .footer {
@@ -250,7 +254,7 @@ h1 {
 .loading-cover {
   height: clamp(260px, 39vw, 430px);
   border-radius: 20px;
-  background: linear-gradient(100deg, #e8e4dc 25%, #f2efe9 38%, #e8e4dc 60%);
+  background: linear-gradient(100deg, #e9e2d5 25%, #f3ebdd 38%, #e9e2d5 60%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
 }
@@ -265,7 +269,7 @@ h1 {
 .loading-lines span {
   height: 14px;
   border-radius: 99px;
-  background: #e9e6df;
+  background: #e9e2d5;
 }
 
 .loading-lines span:first-child {
@@ -278,7 +282,7 @@ h1 {
 }
 
 .loading-state p {
-  color: #69736d;
+  color: rgb(243 235 221 / 76%);
   font-size: 14px;
   text-align: center;
 }
@@ -296,12 +300,13 @@ h1 {
 
 .error-state h1 {
   margin-top: 12px;
+  color: #f3ebdd;
   font-size: clamp(32px, 5vw, 46px);
 }
 
 .error-state p {
   margin: 16px 0 24px;
-  color: #69736d;
+  color: rgb(243 235 221 / 76%);
   font-size: 15px;
   line-height: 1.7;
 }

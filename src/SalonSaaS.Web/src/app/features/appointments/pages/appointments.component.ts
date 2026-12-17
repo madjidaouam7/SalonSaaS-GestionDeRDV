@@ -9,6 +9,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 
+import { SalonDateTimeService } from '../../../core/services/salon-date-time.service';
 import {
     AppointmentFilters,
     AppointmentResponse,
@@ -52,6 +53,7 @@ export class AppointmentsComponent implements OnInit {
     private readonly http = inject(HttpClient);
     private readonly formBuilder = inject(FormBuilder);
     private readonly cdr = inject(ChangeDetectorRef);
+    private readonly salonDateTime = inject(SalonDateTimeService);
 
     readonly appointmentStatus = AppointmentStatus;
 
@@ -485,7 +487,7 @@ export class AppointmentsComponent implements OnInit {
         const request: CreateAppointmentRequest = {
             employeeId: values.employeeId,
             serviceIds: [...values.serviceIds],
-            startAt: values.slotStartAt,
+            startAt: this.salonDateTime.toSalonLocalDateTime(values.slotStartAt),
             firstName: values.firstName.trim(),
             lastName: values.lastName.trim(),
             phoneNumber: values.phoneNumber.trim(),
@@ -594,7 +596,24 @@ export class AppointmentsComponent implements OnInit {
     }
 
     formatTime(dateTime: string): string {
-        return dateTime.slice(11, 16);
+        return this.salonDateTime.formatTime(dateTime);
+    }
+
+    formatAppointmentDate(dateTime: string): string {
+        return this.salonDateTime.formatInstant(dateTime, {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric'
+        });
+    }
+
+    formatAppointmentDateTime(dateTime: string): string {
+        const date = this.salonDateTime.formatInstant(dateTime, {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric'
+        });
+        return `${date} à ${this.formatTime(dateTime)}`;
     }
 
     dismissSuccessMessage(): void {
@@ -626,11 +645,13 @@ export class AppointmentsComponent implements OnInit {
         const filters: AppointmentFilters = {};
 
         if (startDate) {
-            filters.startAt = `${startDate}T00:00:00`;
+            filters.startAt = this.salonDateTime.salonLocalDateTimeToUtc(`${startDate}T00:00:00`);
         }
 
         if (endDate) {
-            filters.endAt = `${this.addCalendarDays(endDate, 1)}T00:00:00`;
+            filters.endAt = this.salonDateTime.salonLocalDateTimeToUtc(
+                `${this.addCalendarDays(endDate, 1)}T00:00:00`
+            );
         }
 
         return filters;
@@ -819,82 +840,29 @@ export class AppointmentsComponent implements OnInit {
     }
 
     private getSalonCalendarDate(): string {
-        const parts = new Intl.DateTimeFormat('en-US', {
-            timeZone: 'Africa/Algiers',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit'
-        }).formatToParts(new Date());
-        const year = parts.find(part => part.type === 'year')?.value ?? '';
-        const month = parts.find(part => part.type === 'month')?.value ?? '';
-        const day = parts.find(part => part.type === 'day')?.value ?? '';
-
-        return `${year}-${month}-${day}`;
+        return this.salonDateTime.todayDateKey();
     }
 
     private getSalonCurrentDateTime(): string {
-        const parts = new Intl.DateTimeFormat('en-US', {
-            timeZone: 'Africa/Algiers',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hourCycle: 'h23'
-        }).formatToParts(new Date());
-        const value = (type: string): string =>
-            parts.find(part => part.type === type)?.value ?? '';
-
-        return `${value('year')}-${value('month')}-${value('day')}T${value('hour')}:${value('minute')}:${value('second')}`;
+        return this.salonDateTime.currentSalonDateTime();
     }
 
     private getAppointmentSalonDateTime(dateTime: string): string {
-        if (!/(Z|[+-]\d{2}:\d{2})$/i.test(dateTime)) {
-            return dateTime.slice(0, 19);
-        }
-
-        const parts = new Intl.DateTimeFormat('en-US', {
-            timeZone: 'Africa/Algiers',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hourCycle: 'h23'
-        }).formatToParts(new Date(dateTime));
-        const value = (type: string): string =>
-            parts.find(part => part.type === type)?.value ?? '';
-
-        return `${value('year')}-${value('month')}-${value('day')}T${value('hour')}:${value('minute')}:${value('second')}`;
+        return this.salonDateTime.toSalonLocalDateTime(dateTime);
     }
 
     private getEndOfCurrentWeek(date: string): string {
-        const [year, month, day] = date.split('-').map(Number);
-        const dateUtc = new Date(Date.UTC(year, month - 1, day));
-        const daysUntilSunday = (7 - dateUtc.getUTCDay()) % 7;
-
+        const daysUntilSunday = (7 - this.salonDateTime.dayOfWeek(date)) % 7;
         return this.addCalendarDays(date, daysUntilSunday);
     }
 
     private getStartOfCurrentWeek(date: string): string {
-        const [year, month, day] = date.split('-').map(Number);
-        const dateUtc = new Date(Date.UTC(year, month - 1, day));
-        const daysSinceMonday = (dateUtc.getUTCDay() + 6) % 7;
-
+        const daysSinceMonday = (this.salonDateTime.dayOfWeek(date) + 6) % 7;
         return this.addCalendarDays(date, -daysSinceMonday);
     }
 
     private addCalendarDays(date: string, days: number): string {
-        const [year, month, day] = date.split('-').map(Number);
-        const shifted = new Date(Date.UTC(year, month - 1, day + days));
-
-        return [
-            shifted.getUTCFullYear(),
-            String(shifted.getUTCMonth() + 1).padStart(2, '0'),
-            String(shifted.getUTCDate()).padStart(2, '0')
-        ].join('-');
+        return this.salonDateTime.addCalendarDays(date, days);
     }
 
     private asErrorBody(value: unknown): {

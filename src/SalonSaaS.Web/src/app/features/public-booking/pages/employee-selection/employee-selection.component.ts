@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
+import { BookingHeaderComponent } from '../../components/booking-header/booking-header.component';
 import { PublicEmployeeResponse } from '../../models/public-booking.models';
 import { BookingSessionService } from '../../services/booking-session.service';
 import { PublicBookingService } from '../../services/public-booking.service';
@@ -11,6 +12,7 @@ import { PublicBookingService } from '../../services/public-booking.service';
 @Component({
   selector: 'app-employee-selection',
   standalone: true,
+  imports: [BookingHeaderComponent],
   templateUrl: './employee-selection.component.html',
   styleUrl: './employee-selection.component.scss'
 })
@@ -20,6 +22,7 @@ export class EmployeeSelectionComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly employees = signal<PublicEmployeeResponse[]>([]);
+  readonly unavailablePhotoIds = signal<ReadonlySet<string>>(new Set());
   readonly isLoading = signal(true);
   readonly errorMessage = signal('');
   readonly hasSelectedServices = computed(
@@ -66,6 +69,7 @@ export class EmployeeSelectionComponent implements OnInit {
             );
 
           this.employees.set(availableEmployees);
+          this.unavailablePhotoIds.set(new Set());
 
           const selectedEmployeeId = this.bookingSession.state().selectedEmployeeId;
           if (
@@ -84,6 +88,10 @@ export class EmployeeSelectionComponent implements OnInit {
 
   selectEmployee(employeeId: string): void {
     this.bookingSession.setSelectedEmployeeId(employeeId);
+  }
+
+  markPhotoUnavailable(employeeId: string): void {
+    this.unavailablePhotoIds.update(employeeIds => new Set([...employeeIds, employeeId]));
   }
 
   returnToServices(): void {

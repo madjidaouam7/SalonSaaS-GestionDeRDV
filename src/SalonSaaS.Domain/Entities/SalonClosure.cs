@@ -1,3 +1,5 @@
+using SalonSaaS.Domain;
+
 namespace SalonSaaS.Domain.Entities;
 
 public class SalonClosure
@@ -19,7 +21,7 @@ public class SalonClosure
         if (salonId == Guid.Empty)
             throw new ArgumentException("Le salon est obligatoire.", nameof(salonId));
 
-        if (startDateTime < DateTime.Now)
+        if (startDateTime < SalonTimeZone.Now)
             throw new ArgumentException("La date et l'heure de début ne peuvent pas être dans le passé.", nameof(startDateTime));
 
         if (startDateTime >= endDateTime)
@@ -40,7 +42,7 @@ public class SalonClosure
         if (startDateTime >= endDateTime)
             throw new ArgumentException("L'heure de fin doit être postérieure à l'heure de début.");
 
-        if (startDateTime < DateTime.Now)
+        if (startDateTime < SalonTimeZone.Now)
             throw new ArgumentException("La date et l'heure de début ne peuvent pas être dans le passé.", nameof(startDateTime));
 
         var normalizedReason = NormalizeOptional(reason, 300, nameof(reason));

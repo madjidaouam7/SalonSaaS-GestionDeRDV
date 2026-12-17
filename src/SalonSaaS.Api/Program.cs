@@ -17,6 +17,17 @@ var builder = WebApplication.CreateBuilder(args);
 // Controllers
 builder.Services.AddControllers();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("RenderFrontend", policy =>
+    {
+        policy
+            .WithOrigins("https://salonsaas-web.onrender.com")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
 // OpenAPI
 builder.Services.AddOpenApi();
 
@@ -122,6 +133,17 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 
+// Apply database migrations in Production
+if (app.Environment.IsProduction())
+{
+    using var scope = app.Services.CreateScope();
+
+    var dbContext = scope.ServiceProvider
+        .GetRequiredService<SalonSaaSDbContext>();
+
+    await dbContext.Database.MigrateAsync();
+}
+
 // Global exception handling
 app.UseExceptionHandler();
 
@@ -133,6 +155,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("RenderFrontend");
 
 app.UseAuthentication();
 app.UseAuthorization();

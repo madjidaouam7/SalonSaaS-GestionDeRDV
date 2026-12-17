@@ -1,16 +1,34 @@
-<main class="selection-page">
-  <header class="page-topbar">
-    <a class="back-link" routerLink="/" queryParamsHandling="preserve">
-      <span aria-hidden="true">←</span>
-      Retour au salon
-    </a>
-    <div class="step-label">
-      <span class="step-number">01</span>
-      <span>Prestations</span>
-      <span class="step-divider" aria-hidden="true"></span>
-      <span class="step-muted">Barbier</span>
-    </div>
-  </header>
+<main class="selection-page booking-theme">
+  <app-booking-header>
+    <a
+      booking-back
+      class="booking-back"
+      aria-label="Retour au salon"
+      routerLink="/"
+      queryParamsHandling="preserve"
+    ></a>
+  </app-booking-header>
+
+  <nav class="booking-progress" aria-label="Progression de la réservation">
+    <ol>
+      <li class="current" aria-current="step">
+        <span class="progress-indicator">1</span>
+        <span class="progress-label">Prestations</span>
+      </li>
+      <li class="upcoming">
+        <span class="progress-indicator">2</span>
+        <span class="progress-label">Barbier</span>
+      </li>
+      <li class="upcoming">
+        <span class="progress-indicator">3</span>
+        <span class="progress-label">Date et heure</span>
+      </li>
+      <li class="upcoming">
+        <span class="progress-indicator">4</span>
+        <span class="progress-label">Confirmation</span>
+      </li>
+    </ol>
+  </nav>
 
   <section class="page-heading">
     <span class="eyebrow">Votre réservation</span>
@@ -49,7 +67,22 @@
   } @else {
     <div class="selection-layout">
       <div class="catalog">
-        @for (category of categorySections(); track category.id) {
+        <nav class="category-tabs" aria-label="Catégories de prestations">
+          @for (category of categorySections(); track category.id) {
+            <button
+              class="category-tab"
+              type="button"
+              [class.active]="activeCategoryId() === category.id"
+              [attr.aria-pressed]="activeCategoryId() === category.id"
+              (click)="selectCategory(category.id)"
+            >
+              <span>{{ category.name }}</span>
+              <span class="category-count">{{ category.services.length }}</span>
+            </button>
+          }
+        </nav>
+
+        @if (activeCategory(); as category) {
           <section class="category-section" [attr.aria-labelledby]="'category-' + category.id">
             <header class="category-heading">
               <span class="category-mark" aria-hidden="true"></span>
@@ -85,9 +118,9 @@
                       (click)="toggleService(service.id)"
                     >
                       <span class="select-icon" aria-hidden="true">
-                        {{ selectedServiceIds().has(service.id) ? '✓' : '+' }}
+                        {{ selectedServiceIds().has(service.id) ? '−' : '+' }}
                       </span>
-                      <span>{{ selectedServiceIds().has(service.id) ? 'Choisie' : 'Ajouter' }}</span>
+                      <span>{{ selectedServiceIds().has(service.id) ? 'Retirer' : 'Ajouter' }}</span>
                     </button>
                   </article>
                 }

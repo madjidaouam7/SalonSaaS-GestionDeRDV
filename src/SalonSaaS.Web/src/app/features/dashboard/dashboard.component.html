@@ -32,7 +32,12 @@
         class="nav-link"
         (click)="closeMenu()">
 
-        <span class="nav-icon">⌂</span>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect>
+          <rect x="13.5" y="3.5" width="7" height="5" rx="1.5"></rect>
+          <rect x="13.5" y="11.5" width="7" height="9" rx="1.5"></rect>
+          <rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect>
+        </svg>
         <span>Tableau de bord</span>
       </a>
 
@@ -41,7 +46,12 @@
         routerLinkActive="active"
         class="nav-link"
         (click)="closeMenu()">
-        <span class="nav-icon">◇</span>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 10h16v10H4z"></path>
+          <path d="M3 10 5 4h14l2 6"></path>
+          <path d="M9 20v-6h6v6"></path>
+          <path d="M3.5 10a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0"></path>
+        </svg>
         <span>Mon salon</span>
       </a>
 
@@ -50,7 +60,11 @@
         routerLinkActive="active"
         class="nav-link"
         (click)="closeMenu()">
-        <span class="nav-icon">▦</span>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m12 3 9 5-9 5-9-5 9-5Z"></path>
+          <path d="m3 12 9 5 9-5"></path>
+          <path d="m3 16 9 5 9-5"></path>
+        </svg>
         <span>Catégories</span>
       </a>
 
@@ -59,7 +73,11 @@
         routerLinkActive="active"
         class="nav-link"
         (click)="closeMenu()">
-        <span class="nav-icon">✂</span>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="6" cy="6" r="2.5"></circle>
+          <circle cx="6" cy="18" r="2.5"></circle>
+          <path d="m8 8 12 12M8 16 20 4M13 11l-2 2"></path>
+        </svg>
         <span>Prestations</span>
       </a>
 
@@ -69,7 +87,10 @@
         routerLinkActive="active"
         class="nav-link"
         (click)="closeMenu()">
-        <span class="nav-icon">♙</span>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8" r="3.5"></circle>
+          <path d="M5 20a7 7 0 0 1 14 0"></path>
+        </svg>
         <span>Employés</span>
       </a>
 
@@ -78,7 +99,10 @@
         routerLinkActive="active"
         class="nav-link"
         (click)="closeMenu()">
-        <span class="nav-icon">◷</span>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 7v5l3.5 2"></path>
+        </svg>
         <span>Horaires du salon</span>
       </a>
 
@@ -87,7 +111,12 @@
         routerLinkActive="active"
         class="nav-link"
         (click)="closeMenu()">
-        <span class="nav-icon">◴</span>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="9" cy="8" r="3"></circle>
+          <path d="M3.5 19a5.5 5.5 0 0 1 9-4.2"></path>
+          <circle cx="17" cy="17" r="4"></circle>
+          <path d="M17 15v2l1.5 1"></path>
+        </svg>
         <span>Horaires des employés</span>
       </a>
 
@@ -96,7 +125,10 @@
         routerLinkActive="active"
         class="nav-link"
         (click)="closeMenu()">
-        <span class="nav-icon">×</span>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+          <path d="M7 3v4m10-4v4M3 10h18m-12 4 6 5m0-5-6 5"></path>
+        </svg>
         <span>Fermetures et absences</span>
       </a>
 
@@ -105,7 +137,11 @@
         routerLinkActive="active"
         class="nav-link"
         (click)="closeMenu()">
-        <span class="nav-icon">▣</span>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+          <path d="M7 3v4m10-4v4M3 10h18"></path>
+          <path d="m8.5 15 2 2 5-5"></path>
+        </svg>
         <span>Rendez-vous</span>
       </a>
 
@@ -132,7 +168,9 @@
         class="menu-toggle"
         aria-label="Ouvrir le menu"
         (click)="toggleMenu()">
-        ☰
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
       </button>
 
       <div class="topbar-title">
@@ -145,7 +183,10 @@
         (click)="onLogout()"
         [disabled]="isLoggingOut()">
 
-        <span>↪</span>
+        <svg class="logout-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10 17l5-5-5-5m5 5H3"></path>
+          <path d="M13 4h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"></path>
+        </svg>
         <span class="logout-text">
           {{ isLoggingOut() ? 'Déconnexion...' : 'Déconnexion' }}
         </span>

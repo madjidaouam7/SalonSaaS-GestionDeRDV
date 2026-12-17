@@ -1,6 +1,7 @@
 using MediatR;
 using SalonSaaS.Application.Common.Exceptions;
 using SalonSaaS.Application.Common.Interfaces;
+using SalonSaaS.Domain;
 using SalonSaaS.Domain.Entities;
 
 namespace SalonSaaS.Application.Features.EmployeeTimeOffs.Commands.Create;
@@ -49,6 +50,6 @@ public class CreateEmployeeTimeOffCommandHandler : IRequestHandler<CreateEmploye
             timeOff.StartDateTime,
             timeOff.EndDateTime,
             timeOff.Reason,
-            timeOff.CreatedAt);
+            SalonTimeZone.AsUtc(timeOff.CreatedAt));
     }
 }

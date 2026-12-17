@@ -1,9 +1,8 @@
+@use '../../booking-theme' as booking;
+
 :host {
   display: block;
   min-height: 100vh;
-  color: #242a27;
-  background: #f7f5f0;
-  font-family: Arial, Helvetica, sans-serif;
 }
 
 .selection-page {
@@ -28,7 +27,6 @@
   gap: 9px;
   padding: 8px 0;
   border: 0;
-  color: #294c3d;
   background: transparent;
   cursor: pointer;
   font-size: 13px;
@@ -43,7 +41,6 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #294c3d;
   font-size: 12px;
   font-weight: 700;
 }
@@ -54,19 +51,15 @@
   height: 28px;
   place-items: center;
   border-radius: 50%;
-  color: #fff;
-  background: #294c3d;
   font-size: 10px;
 }
 
 .step-divider {
   width: 28px;
   height: 1px;
-  background: #d7d9d3;
 }
 
 .step-muted {
-  color: #9aa19b;
   font-weight: 500;
 }
 
@@ -75,7 +68,6 @@
 }
 
 .eyebrow {
-  color: #8c765f;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -90,7 +82,6 @@ p {
 
 h1 {
   margin: 9px 0 10px;
-  color: #243a30;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: clamp(34px, 5vw, 46px);
   font-weight: 500;
@@ -100,7 +91,6 @@ h1 {
 .page-heading p,
 .message-card p {
   margin-bottom: 0;
-  color: #69736d;
   font-size: 14px;
   line-height: 1.65;
 }
@@ -111,8 +101,6 @@ h1 {
   padding: 24px;
   border: 1px solid #e6e7e0;
   border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 8px 24px rgb(34 48 40 / 5%);
 }
 
 .calendar-heading,
@@ -126,7 +114,6 @@ h1 {
 .calendar-heading h2,
 .slots-heading h2 {
   margin: 7px 0 0;
-  color: #294c3d;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 23px;
   font-weight: 500;
@@ -143,16 +130,9 @@ h1 {
   height: 38px;
   border: 1px solid #e0e5df;
   border-radius: 8px;
-  color: #294c3d;
-  background: #fff;
   cursor: pointer;
   font-size: 25px;
   line-height: 1;
-}
-
-.month-button:hover:not(:disabled) {
-  border-color: #9eb4a3;
-  background: #f3f7f4;
 }
 
 .month-button:disabled {
@@ -170,7 +150,6 @@ h1 {
 
 .weekday {
   padding: 0 0 8px;
-  color: #8a938c;
   font-size: 11px;
   font-weight: 700;
   text-align: center;
@@ -188,44 +167,13 @@ h1 {
 }
 
 .calendar-day {
-  color: #89918b;
-  background: #f6f6f2;
   cursor: not-allowed;
   font-size: 13px;
   font-weight: 600;
 }
 
 .calendar-day.available {
-  border-color: #dbe6dd;
-  color: #294c3d;
-  background: #f1f6f2;
   cursor: pointer;
-}
-
-.calendar-day.available:hover {
-  border-color: #9bb5a1;
-  background: #e6f0e8;
-}
-
-.calendar-day.selected,
-.calendar-day.selected.available {
-  border-color: #294c3d;
-  color: #fff;
-  background: #294c3d;
-}
-
-.calendar-day.selected:hover {
-  background: #203d31;
-}
-
-.calendar-day.pending {
-  background: #faf9f6;
-}
-
-.calendar-day.failed {
-  border-color: #f0dfda;
-  color: #a56d5e;
-  background: #fbf5f3;
 }
 
 .day-marker {
@@ -235,55 +183,17 @@ h1 {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: #73947b;
   transform: translateX(50%);
-}
-
-.calendar-day.selected .day-marker {
-  background: #fff;
 }
 
 .loading-marker {
   width: 5px;
   height: 5px;
-  background: #b6c2b8;
-}
-
-.calendar-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-top: 18px;
-  color: #778079;
-  font-size: 11px;
-}
-
-.calendar-legend > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.legend-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #d9ddd7;
-}
-
-.available-dot {
-  background: #73947b;
-}
-
-.selected-dot {
-  background: #294c3d;
 }
 
 .loading-message,
 .calendar-notice,
 .slots-loading {
-  color: #69736d;
   font-size: 13px;
   line-height: 1.55;
 }
@@ -296,7 +206,6 @@ h1 {
   margin: 18px 0 0;
   padding: 12px 14px;
   border-radius: 8px;
-  background: #f5f6f2;
 }
 
 .availability-error {
@@ -308,8 +217,6 @@ h1 {
   padding: 12px 14px;
   border: 1px solid #ead2ca;
   border-radius: 8px;
-  color: #865546;
-  background: #fcf5f2;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -318,7 +225,6 @@ h1 {
   flex: 0 0 auto;
   padding: 5px 0;
   border: 0;
-  color: #744535;
   background: transparent;
   cursor: pointer;
   font-size: 12px;
@@ -352,23 +258,10 @@ h1 {
   min-height: 42px;
   border: 1px solid #dfe5df;
   border-radius: 7px;
-  color: #294c3d;
-  background: #fff;
   cursor: pointer;
   font-size: 13px;
   font-weight: 700;
   transition: background-color 140ms ease, border-color 140ms ease;
-}
-
-.slot-button:hover {
-  border-color: #8ca795;
-  background: #f3f7f4;
-}
-
-.slot-button.selected {
-  border-color: #294c3d;
-  color: #fff;
-  background: #294c3d;
 }
 
 .slot-button:disabled {
@@ -388,13 +281,8 @@ h1 {
 
 .selected-copy {
   margin: 0;
-  color: #69736d;
   font-size: 13px;
   line-height: 1.5;
-}
-
-.selected-copy strong {
-  color: #294c3d;
 }
 
 .navigation-actions {
@@ -421,27 +309,9 @@ h1 {
   transform: translateY(-1px);
 }
 
-.button-primary {
-  color: #fff;
-  background: #294c3d;
-}
-
-.button-primary:hover:not(:disabled) {
-  background: #203d31;
-}
-
 .button-primary:disabled {
   cursor: not-allowed;
   opacity: 0.5;
-}
-
-.button-secondary {
-  color: #294c3d;
-  background: #e8eee9;
-}
-
-.button-secondary:hover {
-  background: #dce7df;
 }
 
 .message-card {
@@ -451,7 +321,6 @@ h1 {
 
 .message-card h2 {
   margin: 9px 0 10px;
-  color: #294c3d;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 24px;
   font-weight: 500;
@@ -524,11 +393,6 @@ h1 {
     font-size: 12px;
   }
 
-  .calendar-legend {
-    gap: 10px;
-    font-size: 10px;
-  }
-
   .slots-panel {
     margin-top: 14px;
   }
@@ -573,4 +437,18 @@ h1 {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+@include booking.luxury-booking;
+
+.booking-theme .slot-button.past:disabled,
+.booking-theme .slot-button.unavailable:disabled {
+  border-color: rgb(15 42 36 / 16%);
+  color: #7a8077;
+  background: #e9e2d5;
+  cursor: not-allowed;
+  opacity: 1;
+  text-decoration: line-through;
+  text-decoration-color: #a65e52;
+  text-decoration-thickness: 1px;
 }

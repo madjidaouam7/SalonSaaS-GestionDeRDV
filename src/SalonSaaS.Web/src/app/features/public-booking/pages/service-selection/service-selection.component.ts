@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
+import { BookingHeaderComponent } from '../../components/booking-header/booking-header.component';
 import {
   PublicServiceCategoryResponse,
   PublicServiceResponse
@@ -19,7 +20,7 @@ interface ServiceCategorySection extends PublicServiceCategoryResponse {
 @Component({
   selector: 'app-service-selection',
   standalone: true,
-  imports: [DecimalPipe, RouterLink],
+  imports: [BookingHeaderComponent, DecimalPipe, RouterLink],
   templateUrl: './service-selection.component.html',
   styleUrl: './service-selection.component.scss'
 })
@@ -32,6 +33,7 @@ export class ServiceSelectionComponent implements OnInit {
   readonly services = signal<PublicServiceResponse[]>([]);
   readonly isLoading = signal(true);
   readonly errorMessage = signal('');
+  readonly activeCategoryId = signal<string | null>(null);
 
   readonly selectedServiceIds = computed(
     () => new Set(this.bookingSession.state().selectedServiceIds)
@@ -52,6 +54,10 @@ export class ServiceSelectionComponent implements OnInit {
       ...category,
       services: servicesByCategory.get(category.id) ?? []
     }));
+  });
+  readonly activeCategory = computed(() => {
+    const sections = this.categorySections();
+    return sections.find(section => section.id === this.activeCategoryId()) ?? sections[0] ?? null;
   });
   readonly totalPrice = computed(() =>
     this.selectedServices().reduce((total, service) => total + service.price, 0)
@@ -77,6 +83,12 @@ export class ServiceSelectionComponent implements OnInit {
         next: ({ categories, services }) => {
           this.categories.set(categories);
           this.services.set(services);
+          const currentCategoryId = this.activeCategoryId();
+          this.activeCategoryId.set(
+            categories.some(category => category.id === currentCategoryId)
+              ? currentCategoryId
+              : categories[0]?.id ?? null
+          );
 
           const activeServiceIds = new Set(services.map(service => service.id));
           const retainedSelections = this.bookingSession.state().selectedServiceIds
@@ -87,6 +99,12 @@ export class ServiceSelectionComponent implements OnInit {
           this.errorMessage.set(this.getErrorMessage(error));
         }
       });
+  }
+
+  selectCategory(categoryId: string): void {
+    if (this.categories().some(category => category.id === categoryId)) {
+      this.activeCategoryId.set(categoryId);
+    }
   }
 
   toggleService(serviceId: string): void {
