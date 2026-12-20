@@ -61,7 +61,7 @@ export class SalonInformationComponent implements OnInit {
   }
 
   get publicSalonUrl(): string {
-    return `https://${this.currentSlug()}.salonsaas.com`;
+    return `https://salonsaas-web.onrender.com/salon/${this.currentSlug()}`;
   }
 
   loadSalon(): void {
