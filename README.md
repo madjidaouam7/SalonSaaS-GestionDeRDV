@@ -1,34 +1,59 @@
 # SalonSaaS
 
+[🇫🇷 Français](README.md) | [🇬🇧 English](README.en.md)
+
 **SalonSaaS** est une application SaaS de gestion et de réservation en ligne destinée aux salons de coiffure, barbershops et instituts de beauté.
 
 La plateforme permet à chaque établissement de gérer son activité depuis un espace propriétaire et de proposer à ses clients une interface publique pour réserver leurs prestations en ligne.
 
+## Démonstration en ligne
+
+L'application est déployée sur **Render**, avec un hébergement gratuit pour le backend et le frontend.
+
+- **Application Web :** https://salonsaas-web.onrender.com
+- **API REST :** https://salonsaas-api.onrender.com
+- **Exemple de page publique :** https://salonsaas-web.onrender.com/salon/madjid-barber
+
+> **Important – Hébergement gratuit :** les services Render gratuits peuvent être mis en veille après une période d'inactivité. Le premier accès peut donc nécessiter un délai de démarrage, notamment pour l'API. Il est recommandé d'ouvrir d'abord l'API et d'attendre son démarrage avant d'accéder à l'application Web.
+>
+> La base de données SQLite utilisée dans cet environnement de démonstration repose sur un stockage éphémère. Les données peuvent être perdues lors d'un redémarrage ou d'un redéploiement du service.
+
 ## Fonctionnalités principales
 
 ### Espace propriétaire
-- Gestion des informations et de la publication du salon.
+
+- Inscription et authentification des propriétaires.
+- Création automatique d'un salon lors de l'inscription.
+- Gestion des informations générales du salon.
+- Publication et dépublication du salon.
+- Gestion du slug et du lien public personnalisé.
 - Gestion des catégories et des prestations.
 - Gestion des employés.
-- Gestion des horaires de travail.
-- Gestion des fermetures et des absences.
-- Gestion des rendez-vous.
-- Création et suivi des réservations.
+- Gestion des horaires de travail du salon et des employés.
+- Gestion des fermetures exceptionnelles et des absences.
+- Consultation et gestion des rendez-vous.
+- Tableau de bord pour le suivi de l'activité quotidienne.
 
 ### Espace client
-- Accès à la page publique du salon.
-- Consultation des prestations.
+
+- Accès à la page publique du salon via une URL personnalisée.
+- Consultation des catégories et des prestations.
+- Sélection des prestations souhaitées.
 - Choix d'un employé.
-- Consultation des disponibilités.
-- Sélection d'une date et d'un créneau.
-- Réservation en ligne avec confirmation.
+- Consultation des disponibilités en fonction des horaires du salon et des employés.
+- Sélection d'une date et d'un créneau disponible.
+- Saisie des coordonnées du client.
+- Création et confirmation immédiate de la réservation.
 
 ### Architecture et sécurité
-- Architecture multi-tenant.
+
+- Architecture multi-tenant : chaque propriétaire dispose de son propre établissement.
 - Authentification avec JWT et Refresh Tokens.
+- Gestion des autorisations et des rôles.
 - Séparation des responsabilités avec Clean Architecture.
 - CQRS avec MediatR.
 - Validation des données avec FluentValidation.
+- Gestion centralisée des erreurs API.
 
 ## Technologies utilisées
 
@@ -40,11 +65,17 @@ La plateforme permet à chaque établissement de gérer son activité depuis un 
 - MediatR
 - FluentValidation
 - SQLite
+- JWT Authentication
 
 **Frontend**
 - Angular 21
 - TypeScript
-- HTML / SCSS
+- HTML
+- SCSS
+
+**Déploiement**
+- Render
+- GitHub
 
 ## Architecture du projet
 
@@ -62,15 +93,18 @@ SalonSaaS/
 └── README.md
 ```
 
-## Installation et lancement
+## Installation et lancement en local
 
 ### Prérequis
+
 - .NET 10 SDK
 - Node.js
 - npm
 - Angular CLI
 
-### Backend
+### 1. Backend – API
+
+Depuis la racine du projet :
 
 ```bash
 dotnet restore
@@ -81,9 +115,9 @@ L'API est accessible localement sur :
 
 `http://localhost:5211`
 
-### Frontend
+### 2. Frontend – Angular
 
-Dans un autre terminal :
+**Après avoir démarré l'API**, ouvrir un deuxième terminal :
 
 ```bash
 cd src/SalonSaaS.Web
@@ -91,17 +125,36 @@ npm install
 npm start
 ```
 
-L'application Angular est accessible sur :
+L'application Web est accessible sur :
 
 `http://localhost:4200`
 
-La configuration locale de la base de données et des clés de sécurité doit être renseignée avant le lancement.
+> **Ordre de démarrage :** l'API doit être lancée en premier, puis le frontend Angular dans un deuxième terminal afin que l'application Web puisse communiquer avec le backend.
+
+### Configuration
+
+La configuration locale de la base de données, des clés de sécurité JWT et des paramètres de connexion doit être renseignée avant le lancement.
+
+Ne jamais publier les secrets ou les informations sensibles dans le dépôt GitHub.
+
+## Déploiement
+
+Le projet utilise deux services distincts sur Render :
+
+| Service | URL |
+|---|---|
+| Backend API | https://salonsaas-api.onrender.com |
+| Frontend Angular | https://salonsaas-web.onrender.com |
+
+Le déploiement est connecté au dépôt GitHub. Les modifications poussées sur la branche configurée déclenchent automatiquement un nouveau déploiement lorsque l'option Auto-Deploy est activée sur Render.
 
 ## État du projet
 
-Le projet dispose actuellement d'un MVP fonctionnel comprenant la gestion du salon et le parcours complet de réservation publique.
+SalonSaaS dispose actuellement d'un **MVP fonctionnel et déployé en ligne**.
 
-Des améliorations visuelles, des fonctionnalités complémentaires et la préparation au déploiement sont encore prévues.
+Les principales fonctionnalités de gestion d'un salon ainsi que le parcours complet de réservation publique sont disponibles.
+
+Le projet continue d'évoluer avec des améliorations de l'interface utilisateur, de l'expérience de réservation, de l'architecture et des fonctionnalités métier.
 
 ---
 
