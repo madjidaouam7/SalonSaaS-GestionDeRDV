@@ -1,6 +1,6 @@
 # SalonSaaS
 
-[🇫🇷 Français](README.md) | [🇬🇧 English](README.en.md)
+🇫🇷 **Français** | [🇬🇧 English](README_Eng.md)
 
 **SalonSaaS** est une application SaaS de gestion et de réservation en ligne destinée aux salons de coiffure, barbershops et instituts de beauté.
 
