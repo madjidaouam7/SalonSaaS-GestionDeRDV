@@ -29,29 +29,29 @@ import { publicSalonGuard } from './core/guards/public-salon.guard';
 import { setupAssistantGuard } from './core/guards/setup-assistant.guard';
 
 export const routes: Routes = [
+
   {
-    path: '',
+    path: 'salon/:slug',
     component: PublicSalonHomeComponent,
-    canActivate: [publicSalonGuard],
-    pathMatch: 'full'
+    canActivate: [publicSalonGuard]
   },
   {
-    path: 'booking/services',
+    path: 'salon/:slug/booking/services',
     component: ServiceSelectionComponent,
     canActivate: [publicSalonGuard]
   },
   {
-    path: 'booking/barber',
+    path: 'salon/:slug/booking/barber',
     component: EmployeeSelectionComponent,
     canActivate: [publicSalonGuard]
   },
   {
-    path: 'booking/date-time',
+    path: 'salon/:slug/booking/date-time',
     component: DateTimeSelectionComponent,
     canActivate: [publicSalonGuard]
   },
   {
-    path: 'booking/customer',
+    path: 'salon/:slug/booking/customer',
     component: CustomerConfirmationComponent,
     canActivate: [publicSalonGuard]
   },

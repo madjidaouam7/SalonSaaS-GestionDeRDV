@@ -95,19 +95,32 @@ export class EmployeeSelectionComponent implements OnInit {
   }
 
   returnToServices(): void {
-    void this.router.navigate(['/booking/services'], {
+    const salonSlug = this.bookingSession.salonSlug;
+
+    if (!salonSlug) {
+      return;
+    }
+
+    void this.router.navigate(['/salon', salonSlug, 'booking', 'services'], {
       queryParamsHandling: 'preserve'
     });
   }
 
   continueToDateSelection(): void {
     const employeeId = this.selectedEmployeeId();
-    if (!employeeId || !this.employees().some(employee => employee.id === employeeId)) {
+    const salonSlug = this.bookingSession.salonSlug;
+
+    if (
+      !salonSlug ||
+      !employeeId ||
+      !this.employees().some(employee => employee.id === employeeId)
+    ) {
       return;
     }
 
     this.bookingSession.setSelectedEmployeeId(employeeId);
-    void this.router.navigate(['/booking/date-time'], {
+
+    void this.router.navigate(['/salon', salonSlug, 'booking', 'date-time'], {
       queryParamsHandling: 'preserve'
     });
   }

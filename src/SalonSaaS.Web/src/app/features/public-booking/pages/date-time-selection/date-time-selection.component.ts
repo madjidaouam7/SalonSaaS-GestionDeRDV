@@ -243,17 +243,25 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
   }
 
   returnToBarberSelection(): void {
-    void this.router.navigate(['/booking/barber'], {
+    const salonSlug = this.bookingSession.salonSlug;
+
+    if (!salonSlug) {
+      return;
+    }
+
+    void this.router.navigate(['/salon', salonSlug, 'booking', 'barber'], {
       queryParamsHandling: 'preserve'
     });
   }
 
   continueToCustomerDetails(): void {
-    if (!this.hasValidSelection()) {
+    const salonSlug = this.bookingSession.salonSlug;
+
+    if (!salonSlug || !this.hasValidSelection()) {
       return;
     }
 
-    void this.router.navigate(['/booking/customer'], {
+    void this.router.navigate(['/salon', salonSlug, 'booking', 'customer'], {
       queryParamsHandling: 'preserve'
     });
   }

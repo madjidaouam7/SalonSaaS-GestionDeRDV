@@ -27,8 +27,15 @@ export class PublicSalonHomeComponent implements OnInit {
   }
 
   startBooking(): void {
+    const salonSlug = this.bookingSession.salonSlug;
+
+    if (!salonSlug) {
+      return;
+    }
+
     this.bookingSession.goBackTo('services');
-    void this.router.navigate(['/booking/services'], {
+
+    void this.router.navigate(['/salon', salonSlug, 'booking', 'services'], {
       queryParamsHandling: 'preserve'
     });
   }

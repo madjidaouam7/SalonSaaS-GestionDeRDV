@@ -278,20 +278,34 @@ export class CustomerConfirmationComponent implements OnInit, OnDestroy {
   }
 
   returnToCalendar(): void {
-    void this.router.navigate(['/booking/date-time'], {
+    const salonSlug = this.bookingSession.salonSlug;
+
+    if (!salonSlug) {
+      return;
+    }
+
+    void this.router.navigate(['/salon', salonSlug, 'booking', 'date-time'], {
       queryParamsHandling: 'preserve'
     });
   }
 
   returnToRequiredStep(): void {
     const state = this.bookingSession.state();
-    const path = state.selectedServiceIds.length === 0
-      ? '/booking/services'
-      : !state.selectedEmployeeId
-        ? '/booking/barber'
-        : '/booking/date-time';
+    const salonSlug = state.salonSlug;
 
-    void this.router.navigate([path], { queryParamsHandling: 'preserve' });
+    if (!salonSlug) {
+      return;
+    }
+
+    const step = state.selectedServiceIds.length === 0
+      ? 'services'
+      : !state.selectedEmployeeId
+        ? 'barber'
+        : 'date-time';
+
+    void this.router.navigate(['/salon', salonSlug, 'booking', step], {
+      queryParamsHandling: 'preserve'
+    });
   }
 
   getEmployeeName(employee: PublicEmployeeResponse): string {

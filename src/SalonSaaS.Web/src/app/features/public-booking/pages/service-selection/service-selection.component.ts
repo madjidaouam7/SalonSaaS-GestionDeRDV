@@ -118,12 +118,15 @@ export class ServiceSelectionComponent implements OnInit {
 
   continueToBarberSelection(): void {
     const selectedServiceIds = this.selectedServices().map(service => service.id);
-    if (selectedServiceIds.length === 0) {
+    const salonSlug = this.bookingSession.salonSlug;
+
+    if (!salonSlug || selectedServiceIds.length === 0) {
       return;
     }
 
     this.bookingSession.setSelectedServiceIds(selectedServiceIds);
-    void this.router.navigate(['/booking/barber'], {
+
+    void this.router.navigate(['/salon', salonSlug, 'booking', 'barber'], {
       queryParamsHandling: 'preserve'
     });
   }
