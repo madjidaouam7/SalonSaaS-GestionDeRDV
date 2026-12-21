@@ -133,6 +133,8 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 
+app.MapGet("/health", () => Results.Ok("Healthy"));
+
 // Apply database migrations in Production
 if (app.Environment.IsProduction())
 {
