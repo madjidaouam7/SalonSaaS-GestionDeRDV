@@ -13,6 +13,7 @@ export interface BookingCustomerDetails {
 
 export interface BookingSessionState {
   salonSlug: string | null;
+  activeCategoryId: string | null;
   selectedServiceIds: readonly string[];
   selectedEmployeeId: string | null;
   selectedDate: string | null;
@@ -33,6 +34,17 @@ export class BookingSessionService {
 
   get salonSlug(): string | null {
     return this.sessionState().salonSlug;
+  }
+
+  setActiveCategoryId(categoryId: string | null): void {
+    if (categoryId === this.sessionState().activeCategoryId) {
+      return;
+    }
+
+    this.sessionState.update(state => ({
+      ...state,
+      activeCategoryId: categoryId
+    }));
   }
 
   setSalonSlug(salonSlug: string | null): void {
@@ -137,6 +149,7 @@ export class BookingSessionService {
   private createEmptyState(salonSlug: string | null): BookingSessionState {
     return {
       salonSlug,
+      activeCategoryId: null,
       selectedServiceIds: [],
       selectedEmployeeId: null,
       selectedDate: null,

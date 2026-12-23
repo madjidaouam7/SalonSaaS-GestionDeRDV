@@ -17,6 +17,7 @@ public class EmailNotification
 
     public DateTime ScheduledAt { get; private set; }
     public DateTime? SentAt { get; private set; }
+    public DateTime? ProcessingAt { get; private set; }
 
     public int AttemptCount { get; private set; }
 
@@ -60,6 +61,7 @@ public class EmailNotification
 
         Status = EmailNotificationStatus.Sent;
         SentAt = DateTime.UtcNow;
+        ProcessingAt = null;
         LastError = null;
     }
 
@@ -70,6 +72,26 @@ public class EmailNotification
 
         LastError = NormalizeRequired(error, 2000, nameof(error));
         Status = EmailNotificationStatus.Failed;
+        ProcessingAt = null;
+    }
+
+    public void MarkAsFailed(string error, DateTime retryAt)
+    {
+        if (retryAt.Kind != DateTimeKind.Utc)
+            throw new ArgumentException("La date de reprise doit être en UTC.", nameof(retryAt));
+
+        MarkAsFailed(error);
+        ScheduledAt = retryAt;
+    }
+
+    public void MarkAsSkipped()
+    {
+        if (Status == EmailNotificationStatus.Sent)
+            throw new InvalidOperationException("Une notification déjà envoyée ne peut pas être ignorée.");
+
+        Status = EmailNotificationStatus.Skipped;
+        ProcessingAt = null;
+        LastError = null;
     }
 
     public void RegisterAttempt()
@@ -90,6 +112,7 @@ public class EmailNotification
 
         ScheduledAt = scheduledAt;
         Status = EmailNotificationStatus.Pending;
+        ProcessingAt = null;
         LastError = null;
     }
 

@@ -14,6 +14,13 @@ public sealed class SalonRepository : ISalonRepository
         _dbContext = dbContext;
     }
 
+    public Task<Salon?> GetByIdAsync(Guid salonId, CancellationToken cancellationToken)
+    {
+        return _dbContext.Salons
+            .AsNoTracking()
+            .SingleOrDefaultAsync(salon => salon.Id == salonId, cancellationToken);
+    }
+
     public Task<Salon?> GetBySlugAsync(string slug, CancellationToken cancellationToken)
     {
         return _dbContext.Salons

@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.Extensions.Logging;
 using SalonSaaS.Application.Common.Exceptions;
 using SalonSaaS.Application.Common.Interfaces;
 using SalonSaaS.Domain;
@@ -20,9 +21,11 @@ public sealed class CreateAppointmentCommandHandler : IRequestHandler<CreateAppo
     private readonly IEmployeeTimeOffRepository _employeeTimeOffRepository;
     private readonly IAppointmentRepository _appointmentRepository;
     private readonly ICustomerRepository _customerRepository;
+    private readonly IEmailNotificationRepository _emailNotificationRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ILogger<CreateAppointmentCommandHandler> _logger;
 
-    public CreateAppointmentCommandHandler(ISalonContextService salonContextService, ICurrentUserService currentUserService, IEmployeeRepository employeeRepository, IServiceRepository serviceRepository, IEmployeeServiceRepository employeeServiceRepository, ISalonWorkingPeriodRepository salonWorkingPeriodRepository, IEmployeeWorkingPeriodRepository employeeWorkingPeriodRepository, ISalonClosureRepository salonClosureRepository, IEmployeeTimeOffRepository employeeTimeOffRepository, IAppointmentRepository appointmentRepository, ICustomerRepository customerRepository, IUnitOfWork unitOfWork)
+    public CreateAppointmentCommandHandler(ISalonContextService salonContextService, ICurrentUserService currentUserService, IEmployeeRepository employeeRepository, IServiceRepository serviceRepository, IEmployeeServiceRepository employeeServiceRepository, ISalonWorkingPeriodRepository salonWorkingPeriodRepository, IEmployeeWorkingPeriodRepository employeeWorkingPeriodRepository, ISalonClosureRepository salonClosureRepository, IEmployeeTimeOffRepository employeeTimeOffRepository, IAppointmentRepository appointmentRepository, ICustomerRepository customerRepository, IEmailNotificationRepository emailNotificationRepository, IUnitOfWork unitOfWork, ILogger<CreateAppointmentCommandHandler> logger)
     {
         _salonContextService = salonContextService;
         _currentUserService = currentUserService;
@@ -35,7 +38,9 @@ public sealed class CreateAppointmentCommandHandler : IRequestHandler<CreateAppo
         _employeeTimeOffRepository = employeeTimeOffRepository;
         _appointmentRepository = appointmentRepository;
         _customerRepository = customerRepository;
+        _emailNotificationRepository = emailNotificationRepository;
         _unitOfWork = unitOfWork;
+        _logger = logger;
     }
 
     public async Task<CreateAppointmentCommandResponse> Handle(CreateAppointmentCommand request, CancellationToken cancellationToken)
@@ -180,6 +185,53 @@ public sealed class CreateAppointmentCommandHandler : IRequestHandler<CreateAppo
 
         appointment.AddItems(appointmentItems);
         appointment.UpdateInternalNote(request.Note);
+
+        var notificationCreatedAtUtc = DateTime.UtcNow;
+
+        if (!string.IsNullOrWhiteSpace(appointment.CustomerEmail))
+        {
+            await _emailNotificationRepository.AddAsync(
+                new EmailNotification(
+                    salon.Id,
+                    appointment.Id,
+                    EmailNotificationType.BookingConfirmation,
+                    appointment.CustomerEmail,
+                    "Confirmation de votre rendez-vous",
+                    notificationCreatedAtUtc),
+                cancellationToken);
+
+            if (appointment.StartAt >= notificationCreatedAtUtc.AddMinutes(90))
+            {
+                await _emailNotificationRepository.AddAsync(
+                    new EmailNotification(
+                        salon.Id,
+                        appointment.Id,
+                        EmailNotificationType.AppointmentReminder,
+                        appointment.CustomerEmail,
+                        "Rappel de votre rendez-vous",
+                        appointment.StartAt.AddHours(-1)),
+                    cancellationToken);
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(salon.Email))
+        {
+            _logger.LogWarning(
+                "Aucune adresse e-mail de contact n'est configurée pour le salon {SalonId}.",
+                salon.Id);
+        }
+        else
+        {
+            await _emailNotificationRepository.AddAsync(
+                new EmailNotification(
+                    salon.Id,
+                    appointment.Id,
+                    EmailNotificationType.SalonOwnerBookingNotification,
+                    salon.Email,
+                    "Nouveau rendez-vous confirmé",
+                    notificationCreatedAtUtc),
+                cancellationToken);
+        }
 
         await _appointmentRepository.AddAsync(appointment, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

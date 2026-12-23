@@ -27,9 +27,15 @@ import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 import { publicSalonGuard } from './core/guards/public-salon.guard';
 import { setupAssistantGuard } from './core/guards/setup-assistant.guard';
+import { PrivacyPolicy } from './features/legal/pages/privacy-policy/privacy-policy';
+
 
 export const routes: Routes = [
 
+  {
+    path: 'privacy-policy',
+    component: PrivacyPolicy
+  },
   {
     path: 'salon/:slug',
     component: PublicSalonHomeComponent,

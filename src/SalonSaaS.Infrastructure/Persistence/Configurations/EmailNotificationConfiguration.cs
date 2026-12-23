@@ -31,6 +31,8 @@ public class EmailNotificationConfiguration : IEntityTypeConfiguration<EmailNoti
 
         builder.Property(x => x.SentAt);
 
+        builder.Property(x => x.ProcessingAt);
+
         builder.Property(x => x.AttemptCount)
             .IsRequired()
             .HasDefaultValue(0);
@@ -50,5 +52,8 @@ public class EmailNotificationConfiguration : IEntityTypeConfiguration<EmailNoti
         builder.HasIndex(x => new { x.SalonId, x.AppointmentId });
 
         builder.HasIndex(x => new { x.Status, x.ScheduledAt });
+
+        builder.HasIndex(x => new { x.SalonId, x.AppointmentId, x.Type, x.RecipientEmail })
+            .IsUnique();
     }
 }

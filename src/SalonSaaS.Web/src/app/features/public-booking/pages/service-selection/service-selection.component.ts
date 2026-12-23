@@ -33,7 +33,10 @@ export class ServiceSelectionComponent implements OnInit {
   readonly services = signal<PublicServiceResponse[]>([]);
   readonly isLoading = signal(true);
   readonly errorMessage = signal('');
-  readonly activeCategoryId = signal<string | null>(null);
+  readonly salonSlug = computed(() => this.bookingSession.salonSlug);
+  readonly activeCategoryId = computed(
+    () => this.bookingSession.state().activeCategoryId
+  );
 
   readonly selectedServiceIds = computed(
     () => new Set(this.bookingSession.state().selectedServiceIds)
@@ -83,8 +86,8 @@ export class ServiceSelectionComponent implements OnInit {
         next: ({ categories, services }) => {
           this.categories.set(categories);
           this.services.set(services);
-          const currentCategoryId = this.activeCategoryId();
-          this.activeCategoryId.set(
+          const currentCategoryId = this.bookingSession.state().activeCategoryId;
+          this.bookingSession.setActiveCategoryId(
             categories.some(category => category.id === currentCategoryId)
               ? currentCategoryId
               : categories[0]?.id ?? null
@@ -103,7 +106,7 @@ export class ServiceSelectionComponent implements OnInit {
 
   selectCategory(categoryId: string): void {
     if (this.categories().some(category => category.id === categoryId)) {
-      this.activeCategoryId.set(categoryId);
+      this.bookingSession.setActiveCategoryId(categoryId);
     }
   }
 

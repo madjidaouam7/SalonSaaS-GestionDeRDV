@@ -316,6 +316,9 @@ namespace SalonSaaS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("ProcessingAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("RecipientEmail")
                         .IsRequired()
                         .HasMaxLength(254)
@@ -348,6 +351,9 @@ namespace SalonSaaS.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "AppointmentId");
 
                     b.HasIndex("Status", "ScheduledAt");
+
+                    b.HasIndex("SalonId", "AppointmentId", "Type", "RecipientEmail")
+                        .IsUnique();
 
                     b.ToTable("EmailNotifications");
                 });

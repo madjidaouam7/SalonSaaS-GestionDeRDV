@@ -25,3 +25,6 @@ npm-debug.log*
 # IDE
 .idea/
 .vscode/
+
+# Gmail OAuth credentials
+tools/gmail-auth/

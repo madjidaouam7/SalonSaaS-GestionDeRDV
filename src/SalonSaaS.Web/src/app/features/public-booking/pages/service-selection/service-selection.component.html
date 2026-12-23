@@ -4,7 +4,7 @@
       booking-back
       class="booking-back"
       aria-label="Retour au salon"
-      routerLink="/"
+      [routerLink]="['/salon', salonSlug()]"
       queryParamsHandling="preserve"
     ></a>
   </app-booking-header>

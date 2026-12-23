@@ -22,6 +22,7 @@ describe('DateTimeSelectionComponent', () => {
   beforeEach(() => {
     sessionState = signal<BookingSessionState>({
       salonSlug: 'demo',
+      activeCategoryId: null,
       selectedServiceIds: ['service-1', 'service-2'],
       selectedEmployeeId: 'employee-1',
       selectedDate: date,
@@ -30,6 +31,9 @@ describe('DateTimeSelectionComponent', () => {
     });
     const bookingSession = {
       state: sessionState.asReadonly(),
+      get salonSlug() {
+        return sessionState().salonSlug;
+      },
       setSelectedDate: (selectedDate: string | null) => sessionState.update(state => ({
         ...state,
         selectedDate,
@@ -83,7 +87,7 @@ describe('DateTimeSelectionComponent', () => {
     component.continueToCustomerDetails();
 
     expect(navigate).toHaveBeenCalledWith(
-      ['/booking/customer'],
+      ['/salon', 'demo', 'booking', 'customer'],
       { queryParamsHandling: 'preserve' }
     );
   });
