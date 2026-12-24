@@ -44,6 +44,12 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
                 break;
 
+            case InvalidDataException:
+                problemDetails.Status = StatusCodes.Status400BadRequest;
+                problemDetails.Title = "Fichier invalide";
+                problemDetails.Detail = "Le fichier fourni n'est pas une image valide ou dépasse les limites autorisées.";
+                break;
+
             case ConflictException:
                 problemDetails.Status = StatusCodes.Status409Conflict;
                 problemDetails.Title = "Conflit";

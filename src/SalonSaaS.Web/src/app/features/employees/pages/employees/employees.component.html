@@ -229,12 +229,61 @@
             </div>
 
             <div class="form-field">
-                <label for="employeePhoto">URL de la photo</label>
-                <input id="employeePhoto" type="url" formControlName="photoUrl" maxlength="500"
-                    placeholder="https://exemple.com/photo.jpg" />
-                <small class="field-hint">
-                    Facultatif. Ajoutez un lien vers une photo de l’employé.
-                </small>
+                <label for="employeePhoto">Photo de l’employé</label>
+                <div class="photo-editor">
+                    <div class="photo-preview">
+                        @if (photoPreviewUrl; as previewUrl) {
+                        <img [src]="previewUrl" [alt]="editingEmployee ? getFullName(editingEmployee) : 'Aperçu de la photo'"
+                            (error)="markPhotoPreviewUnavailable()" />
+                        } @else {
+                        <span class="photo-preview-fallback" aria-hidden="true">
+                            {{ getDraftPhotoInitials() }}
+                        </span>
+                        }
+                    </div>
+
+                    <div class="photo-controls">
+                        <input #photoFileInput id="employeePhoto" class="photo-file-input" type="file"
+                            [accept]="photoAccept" [disabled]="isSaving"
+                            (change)="onPhotoSelected($event)" />
+                        <button type="button" class="btn btn-secondary" [disabled]="isSaving"
+                            (click)="openPhotoPicker(photoFileInput)">
+                            Choisir une photo
+                        </button>
+                        <small id="employeePhotoHint" class="field-hint">
+                            JPG, JPEG, PNG ou WebP · 5 Mio maximum
+                        </small>
+
+                        @if (selectedPhotoFile) {
+                        <span class="photo-file-name" [title]="selectedPhotoFile.name">
+                            {{ selectedPhotoFile.name }}
+                        </span>
+                        <button type="button" class="photo-text-button" [disabled]="isSaving"
+                            (click)="cancelSelectedPhoto()">
+                            Annuler le choix
+                        </button>
+                        }
+
+                        @if (editingEmployee?.photoUrl && !removePhotoRequested && !selectedPhotoFile) {
+                        <button type="button" class="photo-text-button photo-remove-button" [disabled]="isSaving"
+                            (click)="requestPhotoRemoval()">
+                            Supprimer la photo
+                        </button>
+                        }
+
+                        @if (editingEmployee?.photoUrl && removePhotoRequested) {
+                        <span class="field-hint">La photo sera supprimée à l’enregistrement.</span>
+                        <button type="button" class="photo-text-button" [disabled]="isSaving"
+                            (click)="restoreExistingPhoto()">
+                            Annuler la suppression
+                        </button>
+                        }
+
+                        @if (photoError) {
+                        <small class="field-error" role="alert">{{ photoError }}</small>
+                        }
+                    </div>
+                </div>
             </div>
 
             <div class="form-field">
@@ -255,7 +304,7 @@
                     Annuler
                 </button>
 
-                <button type="submit" class="btn btn-primary" [disabled]="isSaving">
+                <button type="submit" class="btn btn-primary" [disabled]="isSaving || !!photoError">
                     {{
                     isSaving
                     ? 'Enregistrement...'

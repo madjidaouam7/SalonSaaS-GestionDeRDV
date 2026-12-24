@@ -31,6 +31,8 @@ public static class DependencyInjection
         services.AddScoped<IServiceCategoryRepository, ServiceCategoryRepository>();
         services.AddScoped<IServiceRepository, ServiceRepository>();
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+        services.AddSingleton<IEmployeePhotoStorage>(_ =>
+            new LocalEmployeePhotoStorage(configuration["EmployeePhotos:StoragePath"]));
         services.AddScoped<IEmployeeServiceRepository, EmployeeServiceRepository>();
         services.AddScoped<ISalonWorkingPeriodRepository, SalonWorkingPeriodRepository>();
         services.AddScoped<ISalonClosureRepository, SalonClosureRepository>();

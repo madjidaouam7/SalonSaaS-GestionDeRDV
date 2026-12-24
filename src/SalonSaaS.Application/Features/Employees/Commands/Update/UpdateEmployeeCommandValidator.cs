@@ -32,10 +32,6 @@ public sealed class UpdateEmployeeCommandValidator
             .When(x => !string.IsNullOrWhiteSpace(x.Email))
             .WithMessage("L'adresse e-mail est invalide.");
 
-        RuleFor(x => x.PhotoUrl)
-            .MaximumLength(300)
-            .WithMessage("L'URL de la photo ne peut pas dépasser 300 caractères.");
-
         RuleFor(x => x.Description)
             .MaximumLength(1000)
             .WithMessage("La description ne peut pas dépasser 1000 caractères.");

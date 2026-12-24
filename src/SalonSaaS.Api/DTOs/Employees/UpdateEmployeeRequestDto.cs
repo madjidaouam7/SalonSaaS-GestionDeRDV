@@ -5,6 +5,5 @@ public sealed record UpdateEmployeeRequestDto(
     string? LastName,
     string? PhoneNumber,
     string? Email,
-    string? PhotoUrl,
     string? Description
 );

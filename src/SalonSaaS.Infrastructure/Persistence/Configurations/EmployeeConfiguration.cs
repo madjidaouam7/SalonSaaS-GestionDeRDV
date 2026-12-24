@@ -28,6 +28,9 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(x => x.PhotoUrl)
             .HasMaxLength(500);
 
+        builder.Property(x => x.PhotoStorageKey)
+            .HasMaxLength(100);
+
         builder.Property(x => x.Description)
             .HasMaxLength(1000);
 

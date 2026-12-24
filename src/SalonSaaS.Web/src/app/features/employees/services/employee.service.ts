@@ -37,6 +37,17 @@ export class EmployeeService {
         return this.http.put<EmployeeResponse>(`${this.apiUrl}/${id}`, request);
     }
 
+    uploadPhoto(id: string, file: File): Observable<void> {
+        const formData = new FormData();
+        formData.append('file', file, file.name);
+
+        return this.http.post<void>(`${this.apiUrl}/${id}/photo`, formData);
+    }
+
+    deletePhoto(id: string): Observable<void> {
+        return this.http.delete<void>(`${this.apiUrl}/${id}/photo`);
+    }
+
     delete(id: string): Observable<void> {
         return this.http.delete<void>(`${this.apiUrl}/${id}`);
     }

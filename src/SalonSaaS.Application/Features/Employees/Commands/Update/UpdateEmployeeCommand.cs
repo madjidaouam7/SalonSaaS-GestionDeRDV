@@ -8,7 +8,6 @@ public sealed record UpdateEmployeeCommand(
     string? LastName,
     string? PhoneNumber,
     string? Email,
-    string? PhotoUrl,
     string? Description
 ) : IRequest<UpdateEmployeeCommandResponse>;
 

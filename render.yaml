@@ -16,6 +16,8 @@ services:
         value: SalonSaaS.Client
       - key: ConnectionStrings__DefaultConnection
         value: Data Source=/tmp/salonsaas.db
+      - key: EmployeePhotos__PublicBaseUrl
+        value: https://salonsaas-api.onrender.com
 
   - type: web
     name: salonsaas-web

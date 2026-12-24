@@ -586,6 +586,84 @@
     font-size: 11px;
 }
 
+.photo-editor {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.photo-preview {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 88px;
+    height: 88px;
+    flex: 0 0 88px;
+    overflow: hidden;
+    border: 1px solid #dbeafe;
+    border-radius: 50%;
+    color: #1d4ed8;
+    background: #eff6ff;
+    font-size: 23px;
+    font-weight: 750;
+    text-transform: uppercase;
+
+    img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.photo-preview-fallback {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+}
+
+.photo-controls {
+    display: flex;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.photo-file-input {
+    display: none;
+}
+
+.photo-file-name {
+    max-width: 100%;
+    color: #4b5563;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.photo-text-button {
+    padding: 0;
+    border: 0;
+    color: #2563eb;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+}
+
+.photo-remove-button {
+    color: #b91c1c;
+}
+
 .form-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -691,6 +769,11 @@
 
     .form-row {
         grid-template-columns: 1fr;
+    }
+
+    .photo-editor {
+        align-items: flex-start;
+        flex-direction: column;
     }
 
     .modal-backdrop {

@@ -1,8 +1,11 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalonSaaS.Application.Common.Interfaces;
 using SalonSaaS.Api.DTOs.Employees;
 using SalonSaaS.Application.Features.Employees.Commands.Create;
+using SalonSaaS.Application.Features.Employees.Commands.DeletePhoto;
+using SalonSaaS.Application.Features.Employees.Commands.UploadPhoto;
 using SalonSaaS.Application.Features.Employees.Queries.GetAll;
 using SalonSaaS.Application.Features.Employees.Queries.GetById;
 using SalonSaaS.Application.Features.Employees.Commands.Update;
@@ -21,11 +24,90 @@ namespace SalonSaaS.Api.Controllers;
 [Authorize(Policy = "OwnerOnly")]
 public class EmployeesController : ControllerBase
 {
-    private readonly ISender _sender;
+    private const long MaximumPhotoSizeBytes = 5 * 1024 * 1024;
+    private const long MaximumPhotoRequestSizeBytes = MaximumPhotoSizeBytes + 64 * 1024;
+    private static readonly HashSet<string> AllowedPhotoExtensions =
+        new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp" };
 
-    public EmployeesController(ISender sender)
+    private readonly ISender _sender;
+    private readonly ISalonContextService _salonContext;
+    private readonly Uri _publicApiBaseUri;
+
+    public EmployeesController(
+        ISender sender,
+        ISalonContextService salonContext,
+        IConfiguration configuration)
     {
         _sender = sender;
+        _salonContext = salonContext;
+        _publicApiBaseUri = GetPublicApiBaseUri(configuration);
+    }
+
+    [HttpPost("{employeeId:guid}/photo")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaximumPhotoRequestSizeBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaximumPhotoRequestSizeBytes)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
+    public async Task<IActionResult> UploadPhoto(
+        Guid employeeId,
+        [FromForm(Name = "file")] IFormFile? file,
+        CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Fichier photo manquant",
+                Detail = "Sélectionnez une image JPG, PNG ou WebP."
+            });
+
+        if (file.Length > MaximumPhotoSizeBytes)
+            return StatusCode(StatusCodes.Status413PayloadTooLarge, new ProblemDetails
+            {
+                Title = "Fichier trop volumineux",
+                Detail = "La taille maximale d'une photo est de 5 Mio."
+            });
+
+        var fileExtension = Path.GetExtension(file.FileName);
+        if (!AllowedPhotoExtensions.Contains(fileExtension))
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Format non pris en charge",
+                Detail = "Les formats autorisés sont JPG, JPEG, PNG et WebP."
+            });
+
+        var salon = await _salonContext.GetCurrentSalonAsync(cancellationToken);
+        if (salon is null)
+            return Forbid();
+
+        var photoUrl = new Uri(
+            _publicApiBaseUri,
+            $"/api/public/salons/{salon.Id:D}/employees/{employeeId:D}/photo")
+            .AbsoluteUri;
+
+        await using var content = file.OpenReadStream();
+        await _sender.Send(
+            new UploadEmployeePhotoCommand(employeeId, content, fileExtension, photoUrl),
+            cancellationToken);
+
+        return NoContent();
+    }
+
+    [HttpDelete("{employeeId:guid}/photo")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeletePhoto(
+        Guid employeeId,
+        CancellationToken cancellationToken)
+    {
+        await _sender.Send(new DeleteEmployeePhotoCommand(employeeId), cancellationToken);
+
+        return NoContent();
     }
 
     [HttpPost]
@@ -81,7 +163,6 @@ public class EmployeesController : ControllerBase
             request.LastName,
             request.PhoneNumber,
             request.Email,
-            request.PhotoUrl,
             request.Description);
 
         var response = await _sender.Send(command, cancellationToken);
@@ -172,5 +253,18 @@ public class EmployeesController : ControllerBase
             cancellationToken);
 
         return Ok(response);
+    }
+
+    private static Uri GetPublicApiBaseUri(IConfiguration configuration)
+    {
+        var value = configuration["EmployeePhotos:PublicBaseUrl"];
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new InvalidOperationException(
+                "EmployeePhotos:PublicBaseUrl doit être une URL HTTP(S) absolue.");
+        }
+
+        return new Uri(uri.AbsoluteUri.TrimEnd('/') + "/", UriKind.Absolute);
     }
 }

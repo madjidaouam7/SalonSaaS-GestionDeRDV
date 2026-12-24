@@ -109,55 +109,72 @@ h1 {
 
 .employee-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
 }
 
 .employee-card {
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 156px;
+  min-height: 294px;
   align-items: center;
-  gap: 20px;
-  padding: 18px;
+  flex-direction: column;
+  gap: 0;
+  padding: 28px 22px 24px;
   border: 1px solid;
-  border-radius: 14px;
+  border-radius: 18px;
   color: inherit;
   cursor: pointer;
-  text-align: left;
-  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+  font: inherit;
+  text-align: center;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.employee-card:hover {
+  transform: translateY(-3px);
+}
+
+.employee-card.selected {
+  transform: translateY(-2px);
 }
 
 .employee-photo,
 .employee-avatar {
   display: grid;
-  width: 92px;
-  height: 116px;
-  flex: 0 0 92px;
+  width: 140px;
+  height: 140px;
+  flex: 0 0 140px;
   place-items: center;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 50%;
+  margin-bottom: 18px;
 }
 
 .employee-photo {
   object-fit: cover;
   object-position: center;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px rgb(15 42 36 / 12%), 0 8px 20px rgb(15 42 36 / 12%);
 }
 
 .employee-avatar {
   position: relative;
   border: 1px solid rgb(192 138 75 / 45%);
-  border-radius: 8px;
+  border-radius: 50%;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 27px;
 }
 
 .employee-avatar::after {
   position: absolute;
-  inset: 5px;
+  inset: 6px;
   border: 1px solid rgb(192 138 75 / 25%);
-  border-radius: 5px;
+  border-radius: 50%;
   content: '';
   pointer-events: none;
 }
@@ -165,40 +182,50 @@ h1 {
 .employee-copy {
   display: grid;
   min-width: 0;
-  gap: 7px;
+  width: 100%;
+  justify-items: center;
+  gap: 8px;
   flex: 1;
-  padding-right: 38px;
+  padding: 0 16px;
+  text-align: center;
 }
 
 .employee-name {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.4;
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .employee-description {
   display: -webkit-box;
+  max-width: 32ch;
   overflow: hidden;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.6;
   overflow-wrap: anywhere;
   white-space: pre-line;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
+  opacity: 0.82;
 }
 
 .selection-indicator {
   position: absolute;
-  top: 18px;
-  right: 18px;
+  top: 16px;
+  right: 16px;
   display: grid;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   place-items: center;
   border: 1px solid;
   border-radius: 50%;
   font-size: 16px;
+  transition: transform 160ms ease, background-color 160ms ease;
+}
+
+.employee-card:hover .selection-indicator {
+  transform: scale(1.05);
 }
 
 .message-card {
@@ -286,14 +313,41 @@ h1 {
   margin-top: 22px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 920px) {
+  .employee-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .selection-page {
     padding: 0 18px 32px;
   }
 
-  .employee-grid,
   .employee-loading {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .employee-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .employee-card {
+    min-height: 276px;
+    padding: 24px 18px 22px;
+  }
+
+  .employee-photo,
+  .employee-avatar {
+    width: 124px;
+    height: 124px;
+    flex-basis: 124px;
+    margin-bottom: 15px;
+  }
+
+  .employee-copy {
+    padding: 0 8px;
   }
 }
 
@@ -335,24 +389,19 @@ h1 {
   }
 
   .employee-card {
-    min-height: 132px;
-    gap: 14px;
-    padding: 14px;
+    min-height: 262px;
+    padding: 22px 16px 20px;
   }
 
   .employee-photo,
   .employee-avatar {
-    width: 78px;
-    height: 100px;
-    flex-basis: 78px;
-  }
-
-  .employee-copy {
-    padding-right: 34px;
+    width: 116px;
+    height: 116px;
+    flex-basis: 116px;
   }
 
   .employee-name {
-    font-size: 14px;
+    font-size: 17px;
   }
 
   .employee-description {
@@ -400,3 +449,7 @@ h1 {
 }
 
 @include booking.luxury-booking;
+
+.booking-theme .employee-avatar {
+  border-radius: 50%;
+}

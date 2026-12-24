@@ -31,7 +31,7 @@ public sealed class UpdateEmployeeCommandHandler : IRequestHandler<UpdateEmploye
 
         employee.Rename(request.FirstName);
 
-        employee.UpdateInformation(request.LastName, request.PhoneNumber, request.Email, request.PhotoUrl, request.Description);
+        employee.UpdateInformation(request.LastName, request.PhoneNumber, request.Email, request.Description);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

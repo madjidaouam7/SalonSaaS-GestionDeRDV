@@ -13,6 +13,7 @@ public class Employee
     public string? PhoneNumber { get; private set; }
     public string? Email { get; private set; }
     public string? PhotoUrl { get; private set; }
+    public string? PhotoStorageKey { get; private set; }
     public string? Description { get; private set; }
 
     public bool IsActive { get; private set; } = true;
@@ -50,6 +51,25 @@ public class Employee
         Email = normalizedEmail;
         PhotoUrl = normalizedPhotoUrl;
         Description = normalizedDescription;
+    }
+
+    public void UpdateInformation(string? lastName, string? phoneNumber, string? email, string? description)
+    {
+        var normalizedLastName = NormalizeOptional(lastName, 150, nameof(lastName));
+        var normalizedPhone = NormalizeOptional(phoneNumber, 30, nameof(phoneNumber));
+        var normalizedEmail = NormalizeOptional(email, 254, nameof(email));
+        var normalizedDescription = NormalizeOptional(description, 1000, nameof(description));
+
+        LastName = normalizedLastName;
+        PhoneNumber = normalizedPhone;
+        Email = normalizedEmail;
+        Description = normalizedDescription;
+    }
+
+    public void SetPhoto(string? photoUrl, string? photoStorageKey)
+    {
+        PhotoUrl = NormalizeOptional(photoUrl, 500, nameof(photoUrl));
+        PhotoStorageKey = NormalizeOptional(photoStorageKey, 100, nameof(photoStorageKey));
     }
 
     public void Deactivate()

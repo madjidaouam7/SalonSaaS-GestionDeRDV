@@ -42,7 +42,6 @@ export interface UpdateEmployeeRequest {
     lastName: string | null;
     phoneNumber: string | null;
     email: string | null;
-    photoUrl: string | null;
     description: string | null;
 }
 
