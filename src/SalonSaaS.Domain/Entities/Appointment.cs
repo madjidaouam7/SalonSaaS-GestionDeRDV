@@ -23,6 +23,8 @@ public class Appointment
     public string? CancellationReason { get; private set; }
     public DateTime? CancelledAt { get; private set; }
 
+    public DateTime? CompletedAt { get; private set; }
+
     public DateTime CreatedAt { get; private set; }
 
     public ICollection<AppointmentItem> Items { get; private set; }
@@ -106,6 +108,7 @@ public class Appointment
     public void Complete()
     {
         EnsureConfirmed();
+        CompletedAt = DateTime.UtcNow;
         Status = AppointmentStatus.Completed;
     }
 

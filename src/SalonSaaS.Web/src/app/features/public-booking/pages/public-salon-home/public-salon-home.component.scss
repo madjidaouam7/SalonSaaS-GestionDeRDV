@@ -1,18 +1,48 @@
 :host {
+  --glass-copper: #c08a4b;
+  --glass-cream: #f3ebdd;
+  --glass-text: #fffaf1;
+  --glass-muted: rgb(243 235 221 / 68%);
+
   display: block;
   min-height: 100vh;
-  color: #f3ebdd;
-  background: #0f2a24;
+  color: var(--glass-text);
   font-family: "Segoe UI", Arial, sans-serif;
+  background: #0a1b17;
 }
 
 .public-page {
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
   padding: 0 24px;
+  background-image:
+    linear-gradient(
+      120deg,
+      rgb(10 27 23 / 88%),
+      rgb(10 27 23 / 70%) 55%,
+      rgb(10 27 23 / 82%)
+    ),
+    url("/assets/images/statistics/salon-desktop.jpg");
+  background-position: center;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+.public-page::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(circle at 15% 10%, rgb(192 138 75 / 14%), transparent 35%),
+    linear-gradient(180deg, transparent, rgb(7 20 17 / 35%));
+  content: "";
+  pointer-events: none;
 }
 
 .topbar,
 .footer {
+  position: relative;
   width: min(1120px, 100%);
   margin: 0 auto;
   display: flex;
@@ -22,13 +52,14 @@
 
 .topbar {
   height: 82px;
+  animation: fade-up 650ms ease both;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: #f3ebdd;
+  color: var(--glass-cream);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -40,21 +71,39 @@
   width: 34px;
   height: 34px;
   place-items: center;
+  border: 1px solid rgb(243 235 221 / 20%);
   border-radius: 50%;
-  color: #0f2a24;
-  background: #c08a4b;
-  font-family: Georgia, 'Times New Roman', serif;
+  color: #172b24;
+  background: var(--glass-copper);
+  box-shadow: 0 5px 16px rgb(0 0 0 / 20%);
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 19px;
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.brand:hover .brand-mark {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 28%);
+}
+
+.brand:focus-visible,
+.detail a:focus-visible,
+.button:focus-visible {
+  outline: 2px solid var(--glass-copper);
+  outline-offset: 4px;
 }
 
 .topbar-label,
 .footer {
-  color: rgb(243 235 221 / 68%);
+  color: var(--glass-muted);
   font-size: 12px;
 }
 
 .salon-page,
 .loading-state {
+  position: relative;
   width: min(1120px, 100%);
   margin: 12px auto 0;
 }
@@ -63,8 +112,11 @@
   position: relative;
   height: clamp(260px, 39vw, 430px);
   overflow: hidden;
+  border: 1px solid rgb(243 235 221 / 16%);
   border-radius: 20px;
-  background: #e9deca;
+  background: #17332c;
+  box-shadow: 0 18px 42px rgb(0 0 0 / 24%);
+  animation: card-entrance 700ms 100ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
 .cover-image,
@@ -80,8 +132,9 @@
 }
 
 .cover-shade {
-  background: linear-gradient(90deg, rgb(24 39 32 / 45%), transparent 75%),
-    linear-gradient(0deg, rgb(24 39 32 / 20%), transparent 55%);
+  background:
+    linear-gradient(90deg, rgb(10 27 23 / 58%), transparent 75%),
+    linear-gradient(0deg, rgb(10 27 23 / 46%), transparent 60%);
 }
 
 .cover-content {
@@ -89,12 +142,14 @@
   right: 34px;
   bottom: 32px;
   left: 34px;
-  color: #f3ebdd;
+  color: var(--glass-cream);
+  animation: fade-up 650ms 220ms ease both;
 }
 
 .cover-kicker {
   display: inline-block;
   margin-bottom: 10px;
+  color: var(--glass-muted);
   font-size: 13px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -102,7 +157,7 @@
 
 .cover-content p {
   margin: 0;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(24px, 4vw, 38px);
 }
 
@@ -110,10 +165,19 @@
   position: relative;
   width: calc(100% - 64px);
   margin: -42px auto 0;
-  padding: 42px 48px 0;
+  padding: 38px 42px 0;
+  overflow: hidden;
+  border: 1px solid rgb(243 235 221 / 20%);
   border-radius: 18px;
-  background: #f3ebdd;
-  box-shadow: 0 12px 32px rgb(0 0 0 / 12%);
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 12%), rgb(255 255 255 / 5%)),
+    rgb(15 42 36 / 65%);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow:
+    0 18px 42px rgb(0 0 0 / 24%),
+    inset 0 1px 0 rgb(255 255 255 / 12%);
+  animation: fade-up 700ms 180ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
 .salon-intro {
@@ -121,7 +185,7 @@
 }
 
 .eyebrow {
-  color: #805a2b;
+  color: var(--glass-copper);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -130,8 +194,8 @@
 
 h1 {
   margin: 10px 0 0;
-  color: #0f2a24;
-  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--glass-cream);
+  font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(34px, 5vw, 54px);
   font-weight: 500;
   line-height: 1.08;
@@ -141,7 +205,7 @@ h1 {
 .salon-description {
   max-width: 680px;
   margin: 18px 0 0;
-  color: #59645d;
+  color: var(--glass-muted);
   font-size: 15px;
   line-height: 1.75;
   white-space: pre-line;
@@ -150,19 +214,40 @@ h1 {
 .salon-details {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 34px;
-  padding: 24px 0;
-  border-top: 1px solid rgb(15 42 36 / 14%);
-  border-bottom: 1px solid rgb(15 42 36 / 14%);
+  gap: 12px;
+  margin-top: 30px;
+  padding: 16px;
+  border: 1px solid rgb(243 235 221 / 14%);
+  border-radius: 14px;
+  background: rgb(10 27 23 / 24%);
 }
 
 .detail {
   min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid rgb(243 235 221 / 10%);
+  border-radius: 11px;
+  background: rgb(255 255 255 / 4%);
+  transition:
+    transform 220ms ease,
+    border-color 220ms ease,
+    background-color 220ms ease;
+}
+
+.detail:nth-child(1) {
+  animation: fade-up 600ms 260ms ease both;
+}
+
+.detail:nth-child(2) {
+  animation: fade-up 600ms 330ms ease both;
+}
+
+.detail:nth-child(3) {
+  animation: fade-up 600ms 400ms ease both;
 }
 
 .detail-label {
-  color: #805a2b;
+  color: var(--glass-muted);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.11em;
@@ -173,16 +258,16 @@ h1 {
 .detail a {
   display: block;
   margin: 8px 0 0;
-  color: #0f2a24;
+  color: var(--glass-cream);
   font-size: 14px;
   line-height: 1.55;
   overflow-wrap: anywhere;
   text-decoration: none;
+  transition: color 180ms ease;
 }
 
 .detail a:hover {
-  color: #805a2b;
-  text-decoration: underline;
+  color: var(--glass-copper);
 }
 
 .booking-action {
@@ -190,12 +275,13 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 25px 0 30px;
+  padding: 24px 0 28px;
+  animation: fade-up 650ms 460ms ease both;
 }
 
 .action-copy p {
   margin: 7px 0 0;
-  color: #59645d;
+  color: var(--glass-muted);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -207,56 +293,73 @@ h1 {
   justify-content: center;
   gap: 18px;
   padding: 0 24px;
-  border: 0;
-  border-radius: 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
   cursor: pointer;
   font-size: 14px;
   font-weight: 700;
   transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    transform 160ms ease;
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    transform 200ms ease;
 }
 
 .button:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+}
+
+.button:active {
+  transform: scale(0.98);
 }
 
 .button-primary {
-  color: #0f2a24;
-  background: #c08a4b;
+  color: #172b24;
+  background: var(--glass-copper);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 18%);
 }
 
 .button-primary:hover {
-  background: #b77f3f;
+  background: #cd985a;
+  box-shadow: 0 11px 25px rgb(0 0 0 / 25%);
 }
 
 .button-secondary {
-  color: #0f2a24;
-  background: #e9e2d5;
+  border-color: rgb(243 235 221 / 22%);
+  color: var(--glass-cream);
+  background: rgb(255 255 255 / 8%);
 }
 
 .button-secondary:hover {
-  background: #ded3c0;
+  border-color: rgb(192 138 75 / 45%);
+  background: rgb(255 255 255 / 12%);
 }
 
 .footer {
   min-height: 76px;
   margin-top: 18px;
+  animation: fade-up 650ms 350ms ease both;
 }
 
 .loading-state {
   min-height: 60vh;
-  padding-top: 12px;
+  padding: 12px 0 24px;
+  animation: fade-up 650ms ease both;
 }
 
 .loading-cover {
   height: clamp(260px, 39vw, 430px);
+  border: 1px solid rgb(243 235 221 / 16%);
   border-radius: 20px;
-  background: linear-gradient(100deg, #e9e2d5 25%, #f3ebdd 38%, #e9e2d5 60%);
+  background: linear-gradient(
+    100deg,
+    rgb(255 255 255 / 5%) 25%,
+    rgb(255 255 255 / 13%) 38%,
+    rgb(255 255 255 / 5%) 60%
+  );
   background-size: 200% 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
+  box-shadow: 0 18px 42px rgb(0 0 0 / 20%);
+  animation: shimmer 1.6s ease-in-out infinite;
 }
 
 .loading-lines {
@@ -268,8 +371,9 @@ h1 {
 
 .loading-lines span {
   height: 14px;
+  border: 1px solid rgb(243 235 221 / 8%);
   border-radius: 99px;
-  background: #e9e2d5;
+  background: rgb(255 255 255 / 10%);
 }
 
 .loading-lines span:first-child {
@@ -282,7 +386,7 @@ h1 {
 }
 
 .loading-state p {
-  color: rgb(243 235 221 / 76%);
+  color: var(--glass-muted);
   font-size: 14px;
   text-align: center;
 }
@@ -295,20 +399,56 @@ h1 {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  padding: 48px 0;
+  padding: 38px;
+  border: 1px solid rgb(243 235 221 / 18%);
+  border-radius: 18px;
+  background: rgb(15 42 36 / 58%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 20%);
+  animation: fade-up 650ms ease both;
+}
+
+.error-state .eyebrow {
+  color: #e8a095;
 }
 
 .error-state h1 {
   margin-top: 12px;
-  color: #f3ebdd;
   font-size: clamp(32px, 5vw, 46px);
 }
 
 .error-state p {
   margin: 16px 0 24px;
-  color: rgb(243 235 221 / 76%);
+  color: var(--glass-muted);
   font-size: 15px;
   line-height: 1.7;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes card-entrance {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(12px) scale(1.03);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes shimmer {
@@ -317,9 +457,28 @@ h1 {
   }
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .detail:hover {
+    transform: translateY(-2px);
+    border-color: rgb(192 138 75 / 35%);
+    background: rgb(255 255 255 / 7%);
+  }
+}
+
 @media (max-width: 700px) {
   .public-page {
+    min-height: 100svh;
     padding: 0 14px;
+    background-image:
+      linear-gradient(
+        145deg,
+        rgb(10 27 23 / 87%),
+        rgb(10 27 23 / 72%) 55%,
+        rgb(10 27 23 / 88%)
+      ),
+      url("/assets/images/statistics/salon-mobile.jpg");
+    background-position: center;
+    background-attachment: scroll;
   }
 
   .topbar {
@@ -350,7 +509,7 @@ h1 {
   .salon-card {
     width: calc(100% - 16px);
     margin-top: -28px;
-    padding: 28px 20px 0;
+    padding: 26px 20px 0;
     border-radius: 14px;
   }
 
@@ -365,9 +524,13 @@ h1 {
 
   .salon-details {
     grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-    margin-top: 24px;
-    padding: 20px 0;
+    gap: 10px;
+    margin-top: 22px;
+    padding: 12px;
+  }
+
+  .detail {
+    padding: 12px;
   }
 
   .booking-action {
@@ -389,6 +552,7 @@ h1 {
 
   .error-state {
     min-height: 60vh;
+    padding: 28px 22px;
   }
 }
 

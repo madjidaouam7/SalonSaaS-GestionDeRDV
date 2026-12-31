@@ -303,13 +303,13 @@
         } @else {
           <footer class="appointment-actions">
             <button type="button" class="button button-secondary" [disabled]="isUpdatingStatus" (click)="updateAppointmentStatus(appointmentStatus.Completed)">
-              {{ isUpdatingStatus ? 'Mise à jour…' : 'Terminer' }}
+              {{ isUpdatingStatus ? 'Mise à jour…' : 'Terminer le rendez-vous' }}
             </button>
             <button type="button" class="button button-secondary" [disabled]="isUpdatingStatus" (click)="updateAppointmentStatus(appointmentStatus.NoShow)">
-              Marquer absent
+              Marquer comme absent
             </button>
             <button type="button" class="button button-danger" [disabled]="isUpdatingStatus" (click)="updateAppointmentStatus(appointmentStatus.Cancelled)">
-              Annuler
+              Annuler le rendez-vous
             </button>
           </footer>
         }

@@ -19,7 +19,11 @@ describe('DateTimeSelectionComponent', () => {
   let sessionState: ReturnType<typeof signal<BookingSessionState>>;
   let navigate: ReturnType<typeof vi.fn>;
 
+  afterEach(() => vi.restoreAllMocks());
+
   beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+
     sessionState = signal<BookingSessionState>({
       salonSlug: 'demo',
       activeCategoryId: null,
@@ -62,17 +66,18 @@ describe('DateTimeSelectionComponent', () => {
     });
   });
 
-  it('keeps returned slots visible and identifies past, lead-time, and backend-unavailable states', () => {
+  it('keeps returned slots visible and identifies past and backend-unavailable states', () => {
     expect(component.selectedDaySlots()).toHaveLength(4);
     expect(component.getSlotStatus(pastSlot)).toBe('past');
-    expect(component.getSlotStatus(shortLeadSlot)).toBe('unavailable');
+    expect(component.getSlotStatus(shortLeadSlot)).toBe('available');
     expect(component.getSlotStatus(reservedSlot)).toBe('unavailable');
     expect(component.getSlotStatus(availableSlot)).toBe('available');
+    expect(component.isSlotSelectable(shortLeadSlot)).toBe(true);
     expect(component.isSlotSelectable(reservedSlot)).toBe(false);
     expect(component.isSlotSelectable(availableSlot)).toBe(true);
   });
 
-  it('only selects a slot that is available and meets the booking lead time', () => {
+  it('only selects a slot that is available and has not passed', () => {
     component.selectSlot(reservedSlot);
     expect(sessionState().selectedStartAt).toBeNull();
 
@@ -90,5 +95,49 @@ describe('DateTimeSelectionComponent', () => {
       ['/salon', 'demo', 'booking', 'customer'],
       { queryParamsHandling: 'preserve' }
     );
+  });
+
+  it('allows selecting a slot starting exactly at the current time', () => {
+    const currentSlot = {
+      startAt: `${date}T09:00:00Z`,
+      endAt: `${date}T09:45:00Z`,
+      isAvailable: true
+    };
+
+    expect(component.getSlotStatus(currentSlot)).toBe('available');
+    expect(component.isSlotSelectable(currentSlot)).toBe(true);
+  });
+
+  it('rejects a slot that has passed since the last clock refresh', () => {
+    const soonSlot = {
+      startAt: `${date}T09:01:00Z`,
+      endAt: `${date}T09:46:00Z`,
+      isAvailable: true
+    };
+    component.slotsByDate.set({ [date]: [soonSlot] });
+    component.selectDate(date);
+    vi.spyOn(Date, 'now').mockReturnValue(now + 60_001);
+
+    component.selectSlot(soonSlot);
+
+    expect(sessionState().selectedStartAt).toBeNull();
+  });
+
+  it('rejects a selected slot that passes before continuing', () => {
+    const soonSlot = {
+      startAt: `${date}T09:01:00Z`,
+      endAt: `${date}T09:46:00Z`,
+      isAvailable: true
+    };
+    component.slotsByDate.set({ [date]: [soonSlot] });
+    component.selectDate(date);
+    component.selectSlot(soonSlot);
+    expect(sessionState().selectedStartAt).toBe(soonSlot.startAt);
+
+    vi.spyOn(Date, 'now').mockReturnValue(now + 60_001);
+    component.continueToCustomerDetails();
+
+    expect(component.hasValidSelection()).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

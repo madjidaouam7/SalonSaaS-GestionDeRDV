@@ -5,7 +5,7 @@ using SalonSaaS.Domain;
 using SalonSaaS.Domain.Enums;
 
 namespace SalonSaaS.Application.Features.Appointments.Queries.GetAvailableSlots;
- 
+
 public sealed class GetAvailableAppointmentSlotsQueryHandler : IRequestHandler<GetAvailableAppointmentSlotsQuery, IReadOnlyCollection<AvailableAppointmentSlotResponse>>
 {
     private readonly ISalonContextService _salonContextService;
@@ -142,12 +142,12 @@ public sealed class GetAvailableAppointmentSlotsQueryHandler : IRequestHandler<G
                     var utcStartAt = SalonTimeZone.ToUtc(localStartAt);
                     var utcEndAt = utcStartAt.AddMinutes(totalDuration);
                     var localEndAt = SalonTimeZone.ToSalonTime(utcEndAt);
-                    var endTime = TimeOnly.FromDateTime(localEndAt);
-                    fitsSalonPeriod = localEndAt.Date == localStartAt.Date && endTime <= period.EndTime;
+                    fitsSalonPeriod = slotStartTime < period.EndTime;
                     fitsEmployeePeriod = employeeWorkingPeriods.Any(workingPeriod =>
                         slotStartTime >= workingPeriod.StartTime &&
-                        endTime <= workingPeriod.EndTime);
-                    var isWithinBookingWindow = localStartAt >= nowInAlgeria.AddMinutes(30);
+                        slotStartTime < workingPeriod.EndTime);
+                        
+                    var isWithinBookingWindow = localStartAt >= nowInAlgeria;
 
                     var isSalonClosed = closures.Any(closure =>
                         closure.StartDateTime < localEndAt &&

@@ -82,51 +82,53 @@
           }
         </nav>
 
-        @if (activeCategory(); as category) {
-          <section class="category-section" [attr.aria-labelledby]="'category-' + category.id">
-            <header class="category-heading">
-              <span class="category-mark" aria-hidden="true"></span>
-              <h2 [id]="'category-' + category.id">{{ category.name }}</h2>
-            </header>
+        @for (category of categorySections(); track category.id) {
+          @if (activeCategory().id === category.id) {
+            <section class="category-section" [attr.aria-labelledby]="'category-' + category.id">
+              <header class="category-heading">
+                <span class="category-mark" aria-hidden="true"></span>
+                <h2 [id]="'category-' + category.id">{{ category.name }}</h2>
+              </header>
 
-            @if (category.services.length === 0) {
-              <p class="category-empty">Aucune prestation disponible dans cette catégorie.</p>
-            } @else {
-              <div class="service-list">
-                @for (service of category.services; track service.id) {
-                  <article class="service-card" [class.selected]="selectedServiceIds().has(service.id)">
-                    <div class="service-copy">
-                      <h3>{{ service.name }}</h3>
-                      @if (service.description) {
-                        <p class="service-description">{{ service.description }}</p>
-                      }
-                      <div class="service-meta">
-                        <span>{{ service.durationMinutes }} min</span>
-                        <strong>{{ service.price | number:'1.0-2' }} DA</strong>
+              @if (category.services.length === 0) {
+                <p class="category-empty">Aucune prestation disponible dans cette catégorie.</p>
+              } @else {
+                <div class="service-list">
+                  @for (service of category.services; track service.id) {
+                    <article class="service-card" [class.selected]="selectedServiceIds().has(service.id)">
+                      <div class="service-copy">
+                        <h3>{{ service.name }}</h3>
+                        @if (service.description) {
+                          <p class="service-description">{{ service.description }}</p>
+                        }
+                        <div class="service-meta">
+                          <span>{{ service.durationMinutes }} min</span>
+                          <strong>{{ service.price | number:'1.0-2' }} DA</strong>
+                        </div>
                       </div>
-                    </div>
 
-                    <button
-                      class="select-button"
-                      type="button"
-                      [class.selected]="selectedServiceIds().has(service.id)"
-                      [attr.aria-pressed]="selectedServiceIds().has(service.id)"
-                      [attr.aria-label]="
-                        (selectedServiceIds().has(service.id) ? 'Retirer ' : 'Ajouter ')
-                        + service.name
-                      "
-                      (click)="toggleService(service.id)"
-                    >
-                      <span class="select-icon" aria-hidden="true">
-                        {{ selectedServiceIds().has(service.id) ? '−' : '+' }}
-                      </span>
-                      <span>{{ selectedServiceIds().has(service.id) ? 'Retirer' : 'Ajouter' }}</span>
-                    </button>
-                  </article>
-                }
-              </div>
-            }
-          </section>
+                      <button
+                        class="select-button"
+                        type="button"
+                        [class.selected]="selectedServiceIds().has(service.id)"
+                        [attr.aria-pressed]="selectedServiceIds().has(service.id)"
+                        [attr.aria-label]="
+                          (selectedServiceIds().has(service.id) ? 'Retirer ' : 'Ajouter ')
+                          + service.name
+                        "
+                        (click)="toggleService(service.id)"
+                      >
+                        <span class="select-icon" aria-hidden="true">
+                          {{ selectedServiceIds().has(service.id) ? '−' : '+' }}
+                        </span>
+                        <span>{{ selectedServiceIds().has(service.id) ? 'Retirer' : 'Ajouter' }}</span>
+                      </button>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+          }
         }
       </div>
 

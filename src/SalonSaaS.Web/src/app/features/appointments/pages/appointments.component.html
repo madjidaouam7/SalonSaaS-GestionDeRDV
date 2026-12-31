@@ -338,7 +338,7 @@
         <footer class="appointment-actions">
             <button type="button" class="btn btn-secondary" [disabled]="isUpdatingStatus"
                 (click)="markAppointmentCompleted(selectedAppointment)">
-                {{ isUpdatingStatus ? 'Mise à jour...' : 'Terminer' }}
+                {{ isUpdatingStatus ? 'Mise à jour...' : 'Terminer le rendez-vous' }}
             </button>
             <button type="button" class="btn btn-secondary" [disabled]="isUpdatingStatus"
                 (click)="markAppointmentNoShow(selectedAppointment)">

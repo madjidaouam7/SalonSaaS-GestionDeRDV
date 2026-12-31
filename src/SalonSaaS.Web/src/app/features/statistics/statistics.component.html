@@ -1,0 +1,185 @@
+<div class="statistics-page">
+
+    <header class="page-header">
+        <div>
+            <h1>Statistiques</h1>
+            <p>Suivez les performances et l'activité de votre salon.</p>
+        </div>
+    </header>
+
+    <!-- Period filters -->
+    <section class="period-filters">
+        <div class="period-options">
+            <button *ngFor="let period of periods" type="button" [class.active]="selectedPeriod === period.value"
+                (click)="onPeriodChange(period.value)">
+                {{ period.label }}
+            </button>
+        </div>
+
+        <div class="custom-period" *ngIf="selectedPeriod === 'Custom'">
+            <label>
+                Du
+                <input type="date" [(ngModel)]="customStartDate" [max]="maxDate">
+            </label>
+
+            <label>
+                Au
+                <input type="date" [(ngModel)]="customEndDate" [max]="maxDate">
+            </label>
+
+            <button type="button" (click)="applyCustomPeriod()">
+                Appliquer
+            </button>
+        </div>
+    </section>
+
+    <!-- Loading -->
+    <div class="loading-state" *ngIf="isLoading">
+        Chargement des statistiques...
+    </div>
+
+    <!-- Error -->
+    <div class="error-state" *ngIf="errorMessage">
+        {{ errorMessage }}
+    </div>
+
+    <!-- Statistics -->
+    <ng-container *ngIf="statistics && !isLoading">
+
+        <section class="statistics-section">
+            <h2>Finances</h2>
+
+            <div class="statistics-grid">
+
+                <article class="stat-card">
+                    <span>Chiffre d'affaires</span>
+                    <strong>{{ (statistics.revenue * animationProgress) | number:'1.2-2' }} DA</strong>
+                </article>
+
+                <article class="stat-card">
+                    <span>Panier moyen</span>
+                    <strong>{{ (statistics.averageTicket * animationProgress) | number:'1.2-2' }} DA</strong>
+                </article>
+
+                <article class="stat-card">
+                    <span>Évolution du chiffre d'affaires</span>
+                    <strong *ngIf="statistics.revenueChangePercentage !== null">
+                        {{ (statistics.revenueChangePercentage * animationProgress) | number:'1.1-1' }} %
+                    </strong>
+                    <strong *ngIf="statistics.revenueChangePercentage === null">
+                        N/A
+                    </strong>
+                </article>
+
+                <article class="stat-card">
+                    <span>Rendez-vous réalisés (financiers)</span>
+                    <strong>{{ (statistics.financialCompletedAppointments * animationProgress) | number:'1.0-0'
+                        }}</strong>
+                </article>
+
+            </div>
+        </section>
+
+        <section class="statistics-section">
+            <h2>Activité</h2>
+
+            <div class="statistics-grid">
+
+                <article class="stat-card">
+                    <span>Rendez-vous terminés</span>
+                    <strong>{{ (statistics.completedAppointments * animationProgress) | number:'1.0-0' }}</strong>
+                </article>
+
+                <article class="stat-card">
+                    <span>Rendez-vous annulés</span>
+                    <strong>{{ (statistics.cancelledAppointments * animationProgress) | number:'1.0-0' }}</strong>
+                </article>
+
+                <article class="stat-card">
+                    <span>Rendez-vous à venir</span>
+                    <strong>{{ (statistics.upcomingAppointments * animationProgress) | number:'1.0-0' }}</strong>
+                </article>
+
+                <article class="stat-card">
+                    <span>Taux de réalisation</span>
+                    <strong>{{ (statistics.realizationRate * animationProgress) | number:'1.1-1' }} %</strong>
+                </article>
+
+            </div>
+        </section>
+
+        <section class="revenue-chart-card" *ngIf="statistics">
+            <div class="chart-header">
+                <div>
+                    <h2>Évolution des revenus</h2>
+                    <p>Suivi des revenus selon la période sélectionnée</p>
+                </div>
+            </div>
+
+            <div class="revenue-chart-container">
+                <canvas baseChart [type]="'line'" [data]="revenueChartData" [options]="revenueChartOptions"
+                    [plugins]="revenueChartPlugins">
+                </canvas>
+            </div>
+        </section>
+
+        <section class="statistics-section activity-chart-section">
+            <h2>Répartition des rendez-vous</h2>
+
+            <div class="activity-chart-card">
+
+                <div class="donut-chart">
+                    <div class="donut-chart-segments" [style.background]="activityChartGradient">
+                    </div>
+
+                    <div class="donut-chart-center">
+                        <strong>
+                            {{ (activityTotal * animationProgress) | number:'1.0-0' }}
+                        </strong>
+                        <span>Rendez-vous</span>
+                    </div>
+
+                </div>
+
+                <div class="chart-legend">
+
+                    <div class="legend-item">
+                        <span class="legend-color completed"></span>
+                        <span>Terminés</span>
+                        <strong>
+                            {{ (statistics.completedAppointments * animationProgress) | number:'1.0-0' }}
+                        </strong>
+                    </div>
+
+                    <div class="legend-item">
+                        <span class="legend-color cancelled"></span>
+                        <span>Annulés</span>
+                        <strong>
+                            {{ (statistics.cancelledAppointments * animationProgress) | number:'1.0-0' }}
+                        </strong>
+                    </div>
+
+                    <div class="legend-item">
+                        <span class="legend-color no-show"></span>
+                        <span>Absents</span>
+                        <strong>
+                            {{ (statistics.noShowAppointments * animationProgress) | number:'1.0-0' }}
+                        </strong>
+                    </div>
+
+                    <div class="legend-item">
+                        <span class="legend-color upcoming"></span>
+                        <span>À venir</span>
+                        <strong>
+                            {{ (statistics.upcomingAppointments * animationProgress) | number:'1.0-0' }}
+                        </strong>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+    </ng-container>
+
+</div>

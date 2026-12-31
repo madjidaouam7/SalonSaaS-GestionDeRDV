@@ -28,7 +28,7 @@ import { guestGuard } from './core/guards/guest.guard';
 import { publicSalonGuard } from './core/guards/public-salon.guard';
 import { setupAssistantGuard } from './core/guards/setup-assistant.guard';
 import { PrivacyPolicy } from './features/legal/pages/privacy-policy/privacy-policy';
-
+import { StatisticsComponent } from './features/statistics/statistics.component';
 
 export const routes: Routes = [
 
@@ -116,6 +116,10 @@ export const routes: Routes = [
       {
         path: 'appointments',
         component: AppointmentsComponent
+      },
+      {
+        path: 'statistics',
+        component: StatisticsComponent
       }
     ]
   },

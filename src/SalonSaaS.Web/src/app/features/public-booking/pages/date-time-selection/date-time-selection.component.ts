@@ -35,7 +35,7 @@ type AvailabilityRequestResult =
   | { date: string; error: unknown };
 
 const MAX_PARALLEL_AVAILABILITY_REQUESTS = 4;
-const MINIMUM_BOOKING_LEAD_MS = 30 * 60 * 1000;
+const MINIMUM_BOOKING_LEAD_MS = 0;
 const CLOCK_REFRESH_INTERVAL_MS = 15 * 1000;
 
 @Component({
@@ -138,7 +138,11 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
     return inRangeDays.length > 0 &&
       inRangeDays.every(day => day.availability === 'unavailable');
   });
-  readonly hasValidSelection = computed(() => {
+  readonly hasValidSelection = computed(() =>
+    this.hasValidSelectionAt(this.currentTimeMs())
+  );
+
+  private hasValidSelectionAt(currentTimeMs: number): boolean {
     const date = this.selectedDate();
     const startAt = this.selectedStartAt();
 
@@ -147,10 +151,10 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
       startAt &&
       this.dayAvailability()[date] === 'available' &&
       this.selectedDaySlots().some(
-        slot => slot.startAt === startAt && this.isSlotSelectable(slot)
+        slot => slot.startAt === startAt && this.isSlotSelectableAt(slot, currentTimeMs)
       )
     );
-  });
+  }
 
   ngOnInit(): void {
     this.currentTimeSubscription = interval(CLOCK_REFRESH_INTERVAL_MS)
@@ -205,18 +209,20 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
   }
 
   selectSlot(slot: AvailableAppointmentSlotResponse): void {
-    if (this.isSlotSelectable(slot) && this.selectedDate()) {
+    const currentTimeMs = Date.now();
+    this.currentTimeMs.set(currentTimeMs);
+
+    if (this.isSlotSelectableAt(slot, currentTimeMs) && this.selectedDate()) {
       this.bookingSession.setSelectedStartAt(slot.startAt);
     }
   }
 
   isSlotPast(slot: AvailableAppointmentSlotResponse): boolean {
-    return Date.parse(slot.startAt) <= this.currentTimeMs();
+    return Date.parse(slot.startAt) < Date.now();
   }
 
   isSlotSelectable(slot: AvailableAppointmentSlotResponse): boolean {
-    return slot.isAvailable &&
-      Date.parse(slot.startAt) >= this.currentTimeMs() + MINIMUM_BOOKING_LEAD_MS;
+    return this.isSlotSelectableAt(slot, Date.now());
   }
 
   getSlotStatus(slot: AvailableAppointmentSlotResponse): 'available' | 'past' | 'unavailable' {
@@ -256,8 +262,10 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
 
   continueToCustomerDetails(): void {
     const salonSlug = this.bookingSession.salonSlug;
+    const currentTimeMs = Date.now();
+    this.currentTimeMs.set(currentTimeMs);
 
-    if (!salonSlug || !this.hasValidSelection()) {
+    if (!salonSlug || !this.hasValidSelectionAt(currentTimeMs)) {
       return;
     }
 
@@ -383,6 +391,13 @@ export class DateTimeSelectionComponent implements OnInit, OnDestroy {
     if (!selectedSlotStillAvailable) {
       this.bookingSession.setSelectedStartAt(null);
     }
+  }
+
+  private isSlotSelectableAt(
+    slot: AvailableAppointmentSlotResponse,
+    currentTimeMs: number
+  ): boolean {
+    return slot.isAvailable && Date.parse(slot.startAt) >= currentTimeMs;
   }
 
   private refreshCurrentTime(): void {

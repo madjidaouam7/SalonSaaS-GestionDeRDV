@@ -94,8 +94,8 @@ public sealed class CreateAppointmentCommandHandler : IRequestHandler<CreateAppo
         var localEndAt = SalonTimeZone.ToSalonTime(utcEndAt);
         var nowInAlgeria = SalonTimeZone.Now;
 
-        if (localStartAt < nowInAlgeria.AddMinutes(30))
-            throw new ConflictException("Le rendez-vous doit être réservé au moins 30 minutes à l'avance.");
+        if (localStartAt < nowInAlgeria)
+            throw new ConflictException("Le rendez-vous doit être réservé avant ou à l'heure de début de la prestation.");
 
         if (localStartAt > nowInAlgeria.AddMonths(1))
             throw new ConflictException("Les réservations sont limitées à un mois à l'avance.");
@@ -104,10 +104,6 @@ public sealed class CreateAppointmentCommandHandler : IRequestHandler<CreateAppo
 
         var dayOfWeek = localStartAt.DayOfWeek;
         var startTime = TimeOnly.FromDateTime(localStartAt);
-        var endTime = TimeOnly.FromDateTime(localEndAt);
-
-        if (localEndAt.Date != localStartAt.Date)
-            throw new ConflictException("Le créneau sélectionné se situe en dehors des horaires d'ouverture du salon.");
 
         if (employee.IsDayOff(dayOfWeek))
             throw new ConflictException("L'employé ne travaille pas ce jour-là.");
@@ -115,7 +111,7 @@ public sealed class CreateAppointmentCommandHandler : IRequestHandler<CreateAppo
         var isWithinSalonHours = salonPeriods.Any(period =>
             period.DayOfWeek == dayOfWeek &&
             startTime >= period.StartTime &&
-            endTime <= period.EndTime);
+            startTime < period.EndTime);
 
         if (!isWithinSalonHours)
             throw new ConflictException("Le créneau sélectionné se situe en dehors des horaires d'ouverture du salon.");
@@ -127,7 +123,7 @@ public sealed class CreateAppointmentCommandHandler : IRequestHandler<CreateAppo
             var isWithinEmployeeHours = employeePeriods.Any(period =>
                 period.DayOfWeek == dayOfWeek &&
                 startTime >= period.StartTime &&
-                endTime <= period.EndTime);
+                startTime < period.EndTime);
 
             if (!isWithinEmployeeHours)
                 throw new ConflictException("L'employé ne travaille pas pendant le créneau sélectionné.");

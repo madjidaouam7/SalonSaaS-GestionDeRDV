@@ -5,6 +5,7 @@ using SalonSaaS.Application.Features.Appointments.Commands.Create;
 using SalonSaaS.Application.Features.Appointments.Commands.ChangeStatus;
 using SalonSaaS.Application.Features.Appointments.Queries.GetAll;
 using SalonSaaS.Application.Features.Appointments.Queries.GetById;
+using SalonSaaS.Application.Features.Statistics.Queries.GetSalonStatistics;
 
 namespace SalonSaaS.Api.Controllers;
 
@@ -83,4 +84,21 @@ public sealed class OwnerAppointmentsController : ControllerBase
 
         return Ok(response);
     }
+
+
+
+
+    [HttpGet("statistics")]
+    [ProducesResponseType(typeof(GetSalonStatisticsQueryResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetStatistics([FromQuery] GetSalonStatisticsQuery query, CancellationToken cancellationToken)
+    {
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return Ok(response);
+    }
+
 }

@@ -79,7 +79,7 @@
           <span class="weekday" role="columnheader">{{ weekday }}</span>
         }
 
-        @for (day of calendarCells(); track $index) {
+        @for (day of calendarCells(); track day?.date ?? ('empty-' + $index)) {
           @if (day; as calendarDay) {
             <button
               class="calendar-day"

@@ -44,6 +44,7 @@ public static class DependencyInjection
         services.AddScoped<IEmailNotificationRepository, EmailNotificationRepository>();
         services.AddScoped<IEmailSender, GmailEmailSender>();
         services.AddHostedService<EmailNotificationBackgroundService>();
+        services.AddScoped<ISalonStatisticsRepository, SalonStatisticsRepository>();
 
         return services;
     }
