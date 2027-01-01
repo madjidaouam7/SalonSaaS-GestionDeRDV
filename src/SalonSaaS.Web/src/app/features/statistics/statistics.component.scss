@@ -389,10 +389,6 @@
 }
 
 @media (max-width: 360px) {
-    .statistics-grid {
-        grid-template-columns: 1fr;
-    }
-
     .period-options {
         grid-template-columns: 1fr 1fr;
     }
